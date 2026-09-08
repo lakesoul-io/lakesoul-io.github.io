@@ -42,14 +42,20 @@
             <link>https://lakesoul-io.github.io/zh-Hans/blog/2024/01/10/lakesoul-native-io</link>
             <guid>https://lakesoul-io.github.io/zh-Hans/blog/2024/01/10/lakesoul-native-io</guid>
             <pubDate>Wed, 10 Jan 2024 00:00:00 GMT</pubDate>
-            <content:encoded><![CDATA[<div style="height:750px;width:900px;margin-left:auto;margin-right:auto"><div class="rpv-core__viewer rpv-core__viewer--light" data-testid="core__viewer" style="height:100%;width:100%"></div></div>]]></content:encoded>
+            <description><![CDATA[本文通过演示文稿介绍 LakeSoul 的 Rust NativeIO 架构及其与计算引擎的集成方式。]]></description>
+            <content:encoded><![CDATA[<p>本文通过演示文稿介绍 LakeSoul 的 Rust NativeIO 架构及其与计算引擎的集成方式。</p>
+<!-- -->
+<div style="height:750px;width:900px;margin-left:auto;margin-right:auto"><div class="rpv-core__viewer rpv-core__viewer--light" data-testid="core__viewer" style="height:100%;width:100%"></div></div>]]></content:encoded>
         </item>
         <item>
             <title><![CDATA[LakeSoul 开源项目介绍]]></title>
             <link>https://lakesoul-io.github.io/zh-Hans/blog/2023/12/01/lakesoul-introduction</link>
             <guid>https://lakesoul-io.github.io/zh-Hans/blog/2023/12/01/lakesoul-introduction</guid>
             <pubDate>Fri, 01 Dec 2023 00:00:00 GMT</pubDate>
-            <content:encoded><![CDATA[<div style="height:750px;width:900px;margin-left:auto;margin-right:auto"><div class="rpv-core__viewer rpv-core__viewer--light" data-testid="core__viewer" style="height:100%;width:100%"></div></div>]]></content:encoded>
+            <description><![CDATA[本文通过演示文稿介绍 LakeSoul 开源项目、整体架构和核心应用场景。]]></description>
+            <content:encoded><![CDATA[<p>本文通过演示文稿介绍 LakeSoul 开源项目、整体架构和核心应用场景。</p>
+<!-- -->
+<div style="height:750px;width:900px;margin-left:auto;margin-right:auto"><div class="rpv-core__viewer rpv-core__viewer--light" data-testid="core__viewer" style="height:100%;width:100%"></div></div>]]></content:encoded>
         </item>
         <item>
             <title><![CDATA[LakeSoul 发布 2.3.0 版本，全面支持 CDC 增量计算，轻松构建实时数仓]]></title>
