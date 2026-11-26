@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunklakesoul_website=globalThis.webpackChunklakesoul_website||[]).push([[1903],{1912:s=>{s.exports=JSON.parse('{"blogBasePath":"/zh-Hans/blog","blogTitle":"\u535a\u5ba2","authorsListPath":"/zh-Hans/blog/authors"}')}}]);

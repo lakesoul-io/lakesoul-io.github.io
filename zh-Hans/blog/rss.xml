@@ -1,13 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
     <channel>
-        <title>LakeSoul - An Opensource Cloud Native Realtime Lakehouse Framework Blog</title>
+        <title>LakeSoul Blog</title>
         <link>https://lakesoul-io.github.io/zh-Hans/blog</link>
-        <description>LakeSoul - An Opensource Cloud Native Realtime Lakehouse Framework Blog</description>
-        <lastBuildDate>Fri, 05 Sep 2025 00:00:00 GMT</lastBuildDate>
+        <description>LakeSoul Blog</description>
+        <lastBuildDate>Mon, 23 Nov 2026 00:00:00 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>https://github.com/jpmonette/feed</generator>
         <language>zh-Hans</language>
+        <item>
+            <title><![CDATA[Agent 需要自己的湖仓，而不是一套更复杂的数据栈]]></title>
+            <link>https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse</link>
+            <guid>https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse</guid>
+            <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[LakeSoul 4.0 系列：用一个 PG 入口，把 CDC、ETL、OLAP、向量和治理收进同一个引擎]]></description>
+            <content:encoded><![CDATA[<p><strong>LakeSoul 4.0 系列：用一个 PG 入口，把 CDC、ETL、OLAP、向量和治理收进同一个引擎</strong></p>
+<p>一个 Agent 为了回答“这个客户最近有没有退款风险”，背后可能要经过至少五套系统：CDC 把订单从业务库抽出来，ETL 把数据清洗进 OLAP，向量库单独存合同 embedding，全文索引再存一份文档，权限系统在第五个地方。每一套都有自己的 API、部署、账号和一致性模型。Agent 只是问了一个问题，平台却让它穿越了一整套数据栈。</p>
+<p>这不是“重”，这是“碎”。重不一定是问题，碎才是：数据被复制多次，权限被切成多份，Agent 要学多个接口，任何一个环节出问题，答案就不可信。</p>
+<p>这就是本文的判断：Agent 需要自己的湖仓。这里的“自己的”，不是给每个 Agent 建一套数据孤岛，而是让同一套湖仓以 Agent 的方式被接入、被治理、被计费。</p>
+<p>LakeSoul 4.0 系列把答案落成“一个协议入口，四种能力”：一个独立的 PG wire 端点；SQL 级增量；湖上向量与 BM25 索引；以及事务、订阅、time travel、JWT/RBAC 这些让 Agent 敢用的底座。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="一复杂不是形容词是结构">一、复杂不是形容词，是结构<a href="https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse#%E4%B8%80%E5%A4%8D%E6%9D%82%E4%B8%8D%E6%98%AF%E5%BD%A2%E5%AE%B9%EF%BF%BD%E8%AF%8D%E6%98%AF%E7%BB%93%E6%9E%84" class="hash-link" aria-label="一、复杂不是形容词，是结构的直接链接" title="一、复杂不是形容词，是结构的直接链接" translate="no">​</a></h2>
+<p>一套典型的数据平台，复杂度可以数出来：</p>
+<ul>
+<li class="">接入：CDC、连接器、ETL，每个数据源一条链路；</li>
+<li class="">计算：OLAP、向量、全文，几套引擎、几套查询接口；</li>
+<li class="">运维：每套系统都要部署、扩容、升级、监控、配账号；</li>
+<li class="">治理：权限、审计、血缘分散在几套系统里，Agent 的最小权限很难划。</li>
+</ul>
+<p>每多一套系统，就多一次数据搬运、一套权限、一个故障域、一个 Agent 要学的 API。真正麻烦的还不是系统本身，而是系统之间的连接处：数据怎么过去、权限怎么同步、schema 怎么对齐、失败了怎么重试。Agent 每问一次问题，都要跨过这些连接处。</p>
+<p>重型平台不是错，它把复杂度封装在平台团队里；但对没有平台团队的团队，复杂度就落到了使用者和 Agent 身上。DuckDB 解决了单机分析，但没有解决共享、持续写入、统一治理、湖上索引。缺的不是又一个引擎，而是一条连续路径：同一份数据、同一个入口、同一套权限，从单机到集群。</p>
+<p>入口应该薄，能力应该厚。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="二lakesoul-40-湖仓引擎">二、LakeSoul 4.0 湖仓引擎<a href="https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse#%E4%BA%8Clakesoul-40-%E6%B9%96%E4%BB%93%E5%BC%95%E6%93%8E" class="hash-link" aria-label="二、LakeSoul 4.0 湖仓引擎的直接链接" title="二、LakeSoul 4.0 湖仓引擎的直接链接" translate="no">​</a></h2>
+<p>把镜头拉远一点，LakeSoul 4.0 不是一个“PostgreSQL 插件”，也不是让你再搭一套孤岛式的数据平台。它是一个湖仓引擎：数据放在对象存储，元数据放在 PostgreSQL，SQL、增量、索引和分布式执行在 Rust/DataFusion 引擎里完成。</p>
+<p><img decoding="async" loading="lazy" alt="LakeSoul 4.0 架构" src="https://lakesoul-io.github.io/zh-Hans/assets/images/lakesoul-4.0-architecture-cc3a728ea1921bbbf08f3f1f90518bcc.png" width="2400" height="1600" class="img_ev3q"></p>
+<p><em>图：LakeSoul 4.0 的三个接口、一个引擎，以及 PostgreSQL 元数据和对象存储。</em></p>
+<p>从外面看，它有三个接口：</p>
+<ul>
+<li class=""><strong>PostgreSQL 协议</strong>：psql、JDBC、psycopg、SQLAlchemy、BI 工具直接连；Agent 不学新 API。</li>
+<li class=""><strong>Python Native</strong>：Arrow、Pandas、DuckDB、Daft、Ray、PyTorch、HuggingFace 直接分片读写同一张表，不经过 SQL gateway。</li>
+<li class=""><strong>Connectors</strong>：Spark、Flink、Presto 通过 LakeSoul connector 接入，现有批流任务不搬家。</li>
+</ul>
+<p>从里面看，它把复杂度收进五个“一”：</p>
+<ul>
+<li class=""><strong>一个分布式执行引擎</strong>：DataFusion SQL、增量维护、向量/文本检索、merge-on-read、缓存和 coordinator/worker 分布式执行。</li>
+<li class=""><strong>一个控制面</strong>：PostgreSQL 存 catalog、分区版本、提交、快照、索引租约。</li>
+<li class=""><strong>一个存储层</strong>：对象存储存 Parquet/Vortex 文件、向量/文本索引段。</li>
+<li class=""><strong>一个治理边界</strong>：JWT + RBAC + 域隔离、表级 <code>GRANT/REVOKE</code>、TLS，在协议入口生效。</li>
+<li class=""><strong>一个接入层</strong>：外部表（FDW）直接映射外部数据库，CDC 订阅把源库变更持续写进 LakeSoul CDC 表，不需要为每个源再搭一条独立管道。</li>
+</ul>
+<p>这不是把五套系统塞进一个进程，而是让它们共享同一个入口、catalog 和表；计算层仍然可以分布式扩展。</p>
+<p>三层分离带来的直接好处是弹性：元数据在 PostgreSQL，数据在对象存储，计算是 stateless 的 coordinator/worker。数据摄入、ETL 计算、OLAP 查询可以各自拉起新的 compute cluster 或 endpoint，按负载独立扩缩；同一份 catalog 上可以跑多个 compute cluster，多个 Agent 并发使用时可以做负载隔离，而不是所有请求挤进一个数据库进程。</p>
+<p>Python Native 是 LakeSoul 4.0 很重要的一块。它不是“再包一层 SDK”，而是直接读对象存储：同一张表可以被 Daft、Ray、PyTorch 分片消费，不需要把数据导到另一个系统。具身数据也不需要另建一套存储：LeRobot 数据集、MCAP 录制导入后落成普通 LakeSoul 表，视频、状态、动作和训练窗口用同一套 catalog、权限、快照和增量机制管理。</p>
+<p>同一份数据还可以按时刻读：<code>SET lakesoul.read.time_travel = '2026-11-20T10:00:00+08:00'</code> 让连接回到某个时间点，复现当时的结论。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="三增量-sql让成本随数据变更走">三、增量 SQL：让成本随数据变更走<a href="https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse#%E4%B8%89%E5%A2%9E%E9%87%8F-sql%E8%AE%A9%E6%88%90%E6%9C%AC%E9%9A%8F%E6%95%B0%E6%8D%AE%E5%8F%98%E6%9B%B4%E8%B5%B0" class="hash-link" aria-label="三、增量 SQL：让成本随数据变更走的直接链接" title="三、增量 SQL：让成本随数据变更走的直接链接" translate="no">​</a></h2>
+<p>Agent 会放大查询频率。如果底层是“每次查询都全量扫描”的模型，成本会随 Agent 的循环次数线性放大。这是 Agent 场景下最容易被忽视、也最致命的经济学问题。</p>
+<p>LakeSoul 的增量 SQL 把 <code>INSERT ... SELECT</code> 变成一个持续维护的语句：第一次运行构建目标表；之后每次运行只读源表游标之后的提交，只写变化的行。目标提交和游标推进在同一步完成，重试会跳过已经写入的窗口。对支持的查询形状，增量结果与全量重算一致；不支持的形状会显式回退全量或报错，不会静默算错。</p>
+<p>它不额外引入物化视图、流表、动态表或刷新这些概念和操作：目标就是一张普通表，打开增量开关，执行同一条 <code>INSERT ... SELECT</code>，引擎只做增量。什么时候跑仍然交给 Airflow、cron 或应用；表还是那张表，SQL 还是那条 SQL。</p>
+<div class="language-sql codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-sql codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token comment" style="color:#999988;font-style:italic">-- daily_revenue 已按增量目标建好</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">SET</span><span class="token plain"> lakesoul</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">ivm</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">enabled </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">on</span><span class="token punctuation" style="color:#393A34">;</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">INSERT</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">INTO</span><span class="token plain"> daily_revenue </span><span class="token punctuation" style="color:#393A34">(</span><span class="token keyword" style="color:#00009f">day</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> region</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> revenue</span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">SELECT</span><span class="token plain"> date_trunc</span><span class="token punctuation" style="color:#393A34">(</span><span class="token string" style="color:#e3116c">'day'</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> ts</span><span class="token punctuation" style="color:#393A34">)</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> region</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> </span><span class="token function" style="color:#d73a49">sum</span><span class="token punctuation" style="color:#393A34">(</span><span class="token plain">amount</span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">FROM</span><span class="token plain"> orders </span><span class="token keyword" style="color:#00009f">GROUP</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">BY</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">1</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">2</span><span class="token punctuation" style="color:#393A34">;</span><br></div></code></pre></div></div>
+<p>注意，IVM 不是万能缓存。它只维护你声明的那张派生表；Agent 的探索查询仍然走普通扫描。它解决的是“日报、聚合、join 这类重复派生计算”，不是“所有查询都变便宜”。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="四向量与文本索引属于表">四、向量与文本：索引属于表<a href="https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse#%E5%9B%9B%E5%90%91%E9%87%8F%E4%B8%8E%E6%96%87%E6%9C%AC%E7%B4%A2%E5%BC%95%E5%B1%9E%E4%BA%8E%E8%A1%A8" class="hash-link" aria-label="四、向量与文本：索引属�于表的直接链接" title="四、向量与文本：索引属于表的直接链接" translate="no">​</a></h2>
+<p>Agent 做 RAG、语义检索、多模态理解，都需要向量。传统做法是把向量搬到独立向量数据库，带来数据搬运、双写一致性和治理割裂。LakeSoul 的选择是：向量不是另一个系统，是湖仓表上的一种二级索引。</p>
+<p>行仍然在表文件里；索引是 IVF + RaBitQ，建在对象存储上，写入时增量维护。它跟随表的生命周期维护，但不需要你运维一套独立的向量数据库。</p>
+<p>在客户端侧，LakeSoul 端点和 pgvector 的 Java/Python 客户端直接兼容：<code>vector(n)</code>、<code>&lt;-&gt;</code>、<code>&lt;#&gt;</code>、<code>&lt;=&gt;</code> 这些类型和操作符不用改，RAG 应用可以无缝接入。结构化过滤、向量召回和全文检索可以在一条 SQL 里组合，不需要跨系统拼胶水。</p>
+<div class="language-sql codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-sql codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token keyword" style="color:#00009f">SELECT</span><span class="token plain"> id</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> title</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> embedding </span><span class="token operator" style="color:#393A34">&lt;</span><span class="token operator" style="color:#393A34">-</span><span class="token operator" style="color:#393A34">&gt;</span><span class="token plain"> $</span><span class="token number" style="color:#36acaa">1</span><span class="token plain">::vector</span><span class="token punctuation" style="color:#393A34">(</span><span class="token number" style="color:#36acaa">8</span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">AS</span><span class="token plain"> distance</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">FROM</span><span class="token plain"> documents</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">WHERE</span><span class="token plain"> tenant_id </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">'acme'</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">AND</span><span class="token plain"> category </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">'contract'</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">ORDER</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">BY</span><span class="token plain"> embedding </span><span class="token operator" style="color:#393A34">&lt;</span><span class="token operator" style="color:#393A34">-</span><span class="token operator" style="color:#393A34">&gt;</span><span class="token plain"> $</span><span class="token number" style="color:#36acaa">1</span><span class="token plain">::vector</span><span class="token punctuation" style="color:#393A34">(</span><span class="token number" style="color:#36acaa">8</span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">LIMIT</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">10</span><span class="token punctuation" style="color:#393A34">;</span><br></div></code></pre></div></div>
+<p>同一个引擎里还有 BM25 全文检索：<code>text_match</code> 做过滤，<code>text_score</code> 做排序。它不是“向量数据库”，也不是“全文搜索引擎”；它是湖仓表上的索引，和表数据一起被治理、一起被维护。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="五python-native同一份数据直接进-daft">五、Python Native：同一份数据，直接进 Daft<a href="https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse#%E4%BA%94python-native%E5%90%8C%E4%B8%80%E4%BB%BD%E6%95%B0%E6%8D%AE%E7%9B%B4%E6%8E%A5%E8%BF%9B-daft" class="hash-link" aria-label="五、Python Native：同一份数据，直接进 Daft的直接链接" title="五、Python Native：同一份数据，直接进 Daft的直接链接" translate="no">​</a></h2>
+<p>具身数据的典型工作流是“导入 → 质量检查 → 切分 → 训练窗口”。下面先看导入和读取两步；后面的质量检查、切分和窗口逻辑继续用 Daft 表达式/UDF 完成，数据不离开湖仓。代码需要 <code>pip install 'lakesoul[embodied,daft]'</code>，完整依赖见文末 Embodied data 文档。</p>
+<div class="language-python codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-python codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token keyword" style="color:#00009f">from</span><span class="token plain"> lakesoul </span><span class="token keyword" style="color:#00009f">import</span><span class="token plain"> LakeSoulCatalog</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">from</span><span class="token plain"> lakesoul</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">embodied</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">daft </span><span class="token keyword" style="color:#00009f">import</span><span class="token plain"> import_lerobot_gop</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">catalog </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> LakeSoulCatalog</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">from_env</span><span class="token punctuation" style="color:#393A34">(</span><span class="token plain">namespace</span><span class="token operator" style="color:#393A34">=</span><span class="token string" style="color:#e3116c">"default"</span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token comment" style="color:#999988;font-style:italic"># LeRobot 数据集通过 Daft 导入，落成普通 LakeSoul 表</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">import_lerobot_gop</span><span class="token punctuation" style="color:#393A34">(</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    </span><span class="token string" style="color:#e3116c">"/data/lerobot/pusht"</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    table</span><span class="token operator" style="color:#393A34">=</span><span class="token string" style="color:#e3116c">"robot_episodes"</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    path</span><span class="token operator" style="color:#393A34">=</span><span class="token string" style="color:#e3116c">"s3://bucket/lakesoul/robot_episodes"</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    catalog</span><span class="token operator" style="color:#393A34">=</span><span class="token plain">catalog</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token comment" style="color:#999988;font-style:italic"># 同一张表用 Daft 分片读取，不需要 SQL gateway</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">episodes </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> catalog</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">scan</span><span class="token punctuation" style="color:#393A34">(</span><span class="token string" style="color:#e3116c">"robot_episodes"</span><span class="token punctuation" style="color:#393A34">)</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">to_daft</span><span class="token punctuation" style="color:#393A34">(</span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">episodes</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">where</span><span class="token punctuation" style="color:#393A34">(</span><span class="token plain">episodes</span><span class="token punctuation" style="color:#393A34">[</span><span class="token string" style="color:#e3116c">"episode_id"</span><span class="token punctuation" style="color:#393A34">]</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">==</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">"ep000001"</span><span class="token punctuation" style="color:#393A34">)</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">show</span><span class="token punctuation" style="color:#393A34">(</span><span class="token punctuation" style="color:#393A34">)</span><br></div></code></pre></div></div>
+<p>这段代码里没有“导出到另一个系统”的步骤：导入、读取、分片都在同一份湖仓数据上完成。Daft 负责调度，LakeSoul 负责 metadata、快照、权限和 IO；同一个 scan 也可以交给 Ray 或 PyTorch。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="六一条链路一个-agent-的一次真实任务">六、一条链路：一个 Agent 的一次真实任务<a href="https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse#%E5%85%AD%E4%B8%80%E6%9D%A1%E9%93%BE%E8%B7%AF%E4%B8%80%E4%B8%AA-agent-%E7%9A%84%E4%B8%80%E6%AC%A1%E7%9C%9F%E5%AE%9E%E4%BB%BB%E5%8A%A1" class="hash-link" aria-label="六、一条链路：一个 Agent 的一次真实任务的直接链接" title="六、一条链路：一个 Agent 的一次真实任务的直接链接" translate="no">​</a></h2>
+<p>把上面的能力串起来，看一个具体任务：客服 Agent 收到问题——“过去 30 天 APAC 的合同里，哪些退款条款可能影响续约？按订单金额排序。”</p>
+<ol>
+<li class="">CRM 的 <code>users</code>、<code>orders</code> 通过 PostgreSQL 订阅进入 LakeSoul，持续追平；人只配置一次，Agent 不碰 CDC 管道。</li>
+<li class=""><code>contracts</code> 表有 <code>embedding</code> 和 <code>body</code>；一条 SQL 组合租户/地区过滤、向量召回和 BM25 过滤，结果按订单金额排序。</li>
+<li class=""><code>daily_revenue</code> 由增量 SQL 维护；Agent 每次问“最近 30 天”时，不需要重算全量聚合。</li>
+<li class="">Agent 的 Python 工具用 LakeSoul SDK 直读同一张表，把合同原文分片给 Daft/Ray 做多模态抽取；重计算不经过 SQL gateway。</li>
+<li class="">需要复现昨天的答案时，<code>SET lakesoul.read.time_travel</code> 回到昨天的订单/日报状态；长任务用 <code>lakesoul_submit</code> 脱离连接，断线后还能查状态或取消。</li>
+</ol>
+<p>这里没有三条管道，也没有三份数据。BI 看板查的那张表，是 Python 任务读的那张表，也是 Agent 通过 PG 协议查的那张表。控制和即席查询走 PG，重计算走 Python 直读；同一张表，三种接口。现有 Spark、Flink、Presto 任务也不需要搬家，它们通过 LakeSoul connector 读写同一张表。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="结尾">结尾<a href="https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse#%E7%BB%93%E5%B0%BE" class="hash-link" aria-label="结尾的直接链接" title="结尾的直接链接" translate="no">​</a></h2>
+<p>Agent 不需要五套系统。它需要一个它已经会用的协议，一张可写可查的表，一个统一的权限边界。</p>
+<p>入口薄：Agent 用 PG 协议接入，不学新 API。能力厚：增量、向量、全文、联邦、CDC、事务、权限都在同一个引擎里。路径连续：从单机 all-in-one 到对象存储上的分布式集群，SQL 和表格式不变；当数据已经在对象存储时，扩容只需要增加计算端点或 worker，不需要搬数据或改 SQL。</p>
+<blockquote>
+<p>Agent 不需要一个更复杂的数据平台。它需要一个用它的语言说话、按增量思考、并且能陪它长大的湖仓。</p>
+</blockquote>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="快速开始">快速开始<a href="https://lakesoul-io.github.io/zh-Hans/blog/2026/11/23/lakesoul-4.0-agent-lakehouse#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B" class="hash-link" aria-label="快速开始的直接链接" title="快速开始的直接链接" translate="no">​</a></h2>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain"># PG 端点：先按 Quick Start 构建 all-in-one 镜像</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">nix build .#all-in-one-image</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">./result | docker load</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">docker compose -f docker/lakesoul-all-in-one/compose.yaml up -d</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">psql "postgresql://lakesoul:lakesoul@127.0.0.1:5433/default"</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"># Python SDK：直读同一张表</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">pip install lakesoul</span><br></div></code></pre></div></div>
+<ul>
+<li class="">Quick Start: <a href="https://lakesoul-io.github.io/docs/get-started/quickstart-postgres" target="_blank" rel="noopener noreferrer" class="">https://lakesoul-io.github.io/docs/get-started/quickstart-postgres</a></li>
+<li class="">Time travel: <a href="https://lakesoul-io.github.io/docs/engine/postgres/time-travel" target="_blank" rel="noopener noreferrer" class="">https://lakesoul-io.github.io/docs/engine/postgres/time-travel</a></li>
+<li class="">Incremental SQL: <a href="https://lakesoul-io.github.io/docs/engine/incremental-sql/overview" target="_blank" rel="noopener noreferrer" class="">https://lakesoul-io.github.io/docs/engine/incremental-sql/overview</a></li>
+<li class="">Vector search: <a href="https://lakesoul-io.github.io/docs/engine/vector-search/api" target="_blank" rel="noopener noreferrer" class="">https://lakesoul-io.github.io/docs/engine/vector-search/api</a></li>
+<li class="">Embodied data: <a href="https://lakesoul-io.github.io/docs/python/multimodal/overview" target="_blank" rel="noopener noreferrer" class="">https://lakesoul-io.github.io/docs/python/multimodal/overview</a></li>
+<li class="">GitHub: <a href="https://github.com/lakesoul-io/LakeSoul" target="_blank" rel="noopener noreferrer" class="">https://github.com/lakesoul-io/LakeSoul</a></li>
+<li class="">Discord: <a href="https://discord.gg/WJrHKq4BPf" target="_blank" rel="noopener noreferrer" class="">https://discord.gg/WJrHKq4BPf</a></li>
+</ul>]]></content:encoded>
+        </item>
         <item>
             <title><![CDATA[LakeSoul 3.0.0 版本发布]]></title>
             <link>https://lakesoul-io.github.io/zh-Hans/blog/2025/09/05/lakesoul-3.0.0-release</link>
@@ -16,23 +104,23 @@
             <description><![CDATA[经过近 1 年的迭代优化，LakeSoul 3.0.0 版本正式发布。本次发布带来以下重要更新：]]></description>
             <content:encoded><![CDATA[<p>经过近 1 年的迭代优化，LakeSoul 3.0.0 版本正式发布。本次发布带来以下重要更新：</p>
 <ol>
-<li>LakeSoul 湖仓框架内核功能更新<!-- -->
+<li class="">LakeSoul 湖仓框架内核功能更新<!-- -->
 <ol>
-<li>LakeSoul NativeIO 性能再次大幅优化，包括调整写文件压缩和字典编码算法、优化 Merge on Read 关键代码路径等，实现读、写性能均提升一倍(对比 2.6 版本)。</li>
-<li>LakeSoul NativeIO 新增本地热数据缓存功能。可以支持将远程对象存储文件缓存在本地磁盘，大幅提升 MPP 查询等性能。支持所有类型远程存储的本地缓存。</li>
-<li>LakeSoul 查询分区过滤下推性能大幅优化，通过元数据索引查询方式，对等值分区过滤条件下推做了大幅度的性能优化。实测单表百万级分区，分区过滤仅需 50ms。</li>
-<li>Flink 升级至 1.20 版本</li>
-<li>LakeSoul 原生支持 Spark + Gluten 向量化引擎，实现批计算大幅性能提升</li>
-<li>LakeSoul 原生支持 Presto + Velox 向量化引擎，提供高性能 MPP 湖上分析查询。Presto 引擎新增 RBAC 权限功能</li>
-<li>Arrow Flight SQL RPC 服务：提供基于 Arrow Flight 协议的高性能列式数据读写网关服务，支持负载均衡、弹性伸缩，支持 RBAC 权限校验</li>
-<li>Python 包推送至 PyPi ，支持通过 <code>pip install lakesoul</code> 直接安装 LakeSoul Python 包</li>
+<li class="">LakeSoul NativeIO 性能再次大幅优化，包括调整写文件压缩和字典编码算法、优化 Merge on Read 关键代码路径等，实现读、写性能均提升一倍(对比 2.6 版本)。</li>
+<li class="">LakeSoul NativeIO 新增本地热数据缓存功能。可以支持将远程对象存储文件缓存在本地磁盘，大幅提升 MPP 查询等性能。支持所有类型远程存储的本地缓存。</li>
+<li class="">LakeSoul 查询分区过滤下推性能大幅优化，通过元数据索引查询方式，对等值分区过滤条件下推做了大幅度的性能优化。实测单表百万级分区，分区过滤仅需 50ms。</li>
+<li class="">Flink 升级至 1.20 版本</li>
+<li class="">LakeSoul 原生支持 Spark + Gluten 向量化引擎，实现批计算大幅性能提升</li>
+<li class="">LakeSoul 原生支持 Presto + Velox 向量化引擎，提供高性能 MPP 湖上分析查询。Presto 引擎新增 RBAC 权限功能</li>
+<li class="">Arrow Flight SQL RPC 服务：提供基于 Arrow Flight 协议的高性能列式数据读写网关服务，支持负载均衡、弹性伸缩，支持 RBAC 权限校验</li>
+<li class="">Python 包推送至 PyPi ，支持通过 <code>pip install lakesoul</code> 直接安装 LakeSoul Python 包</li>
 </ol>
 </li>
-<li>LakeSoul 湖仓后台后台服务<!-- -->
+<li class="">LakeSoul 湖仓后台后台服务<!-- -->
 <ol>
-<li>新一代分层 Size-tiered 自动后台 Compaction 服务，Compaction 性能显著提升并大幅减少写放大，降低 Compaction 资源开销</li>
-<li>新一代自动异步清理服务：通过消费元数据变更日志，实现异步化的自动冗余、过期数据清理</li>
-<li>资产统计服务：通过消费元数据变更日志，自动进行湖仓资产统计，提供空间、namespace、表、分区、用户等多个维度的存储资源消耗实时统计</li>
+<li class="">新一代分层 Size-tiered 自动后台 Compaction 服务，Compaction 性能显著提升并大幅减少写放大，降低 Compaction 资源开销</li>
+<li class="">新一代自动异步清理服务：通过消费元数据变更日志，实现异步化的自动冗余、过期数据清理</li>
+<li class="">资产统计服务：通过消费元数据变更日志，自动进行湖仓资产统计，提供空间、namespace、表、分区、用户等多个维度的存储资源消耗实时统计</li>
 </ol>
 </li>
 </ol>]]></content:encoded>
@@ -64,24 +152,24 @@
             <pubDate>Mon, 17 Jul 2023 00:00:00 GMT</pubDate>
             <description><![CDATA[<!--]]></description>
             <content:encoded><![CDATA[<p>近期，湖仓框架 LakeSoul 发布了 2.3.0 版本。本次新版本发布是 LakeSoul 进入 Linux 基金会孵化后的第一次版本发布。本次新版本新增 Flink SQL/Table API，支持流、批的读写。重构了多表实时入湖的 Flink DataStream API，以更好地支持多种数据源的实时入湖。新增了全局自动小文件合并服务。</p>
-<h2 class="anchor anchorWithStickyNavbar_LWe7" id="flink-sqltable-api">Flink SQL/Table API<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/07/17/lakesoul-2.3.0-release#flink-sqltable-api" class="hash-link" aria-label="Flink SQL/Table API的直接链接" title="Flink SQL/Table API的直接链接">​</a></h2>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="flink-sqltable-api">Flink SQL/Table API<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/07/17/lakesoul-2.3.0-release#flink-sqltable-api" class="hash-link" aria-label="Flink SQL/Table API的直接链接" title="Flink SQL/Table API的直接链接" translate="no">​</a></h2>
 <p>LakeSoul 在 2.3.0 版本中，全面支持了 Flink SQL/Table API，同时支持流、批两种方式，对 LakeSoul 表进行读或写。在流式的读取或写入时，LakeSoul 完整地支持了 Flink Changelog Stream 语义。</p>
 <p>在流式写入时，可以对接多种 CDC 采集工具，包括 Debezium、 Flink CDC Connector，支持行级别 upsert、delete；在读取时，对于 Append 或 Upsert 方式增量更新的表，均可流式增量读取，并在 Flink 中进行增量计算。同时，LakeSoul 也支持 Flink 批计算模式，能够支持批量 upsert、全量读取、快照读取等功能。</p>
-<p>使用 LakeSoul + Flink SQL，可以很方便地在数据湖上构建大规模、低成本、高性能的实时数仓。具体使用方法可以参考 <a href="https://lakesoul-io.github.io/zh-Hans/docs/Usage%20Docs/flink-lakesoul-connector" target="_blank" rel="noopener noreferrer">Flink SQL 文档</a>。</p>
-<h2 class="anchor anchorWithStickyNavbar_LWe7" id="flink-多源入湖-stream-api">Flink 多源入湖 Stream API<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/07/17/lakesoul-2.3.0-release#flink-%E5%A4%9A%E6%BA%90%E5%85%A5%E6%B9%96-stream-api" class="hash-link" aria-label="Flink 多源入湖 Stream API的直接链接" title="Flink 多源入湖 Stream API的直接链接">​</a></h2>
-<p>LakeSoul 从 2.1 版本起能够支持数据库整库同步，并提供了 <a href="https://lakesoul-io.github.io/zh-Hans/docs/Usage%20Docs/flink-cdc-sync" target="_blank" rel="noopener noreferrer">MySQL 整库自动同步工具</a>。</p>
+<p>使用 LakeSoul + Flink SQL，可以很方便地在数据湖上构建大规模、低成本、高性能的实时数仓。具体使用方法可以参考 <a href="https://lakesoul-io.github.io/zh-Hans/docs/Usage%20Docs/flink-lakesoul-connector" target="_blank" rel="noopener noreferrer" class="">Flink SQL 文档</a>。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="flink-多源入湖-stream-api">Flink 多源入湖 Stream API<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/07/17/lakesoul-2.3.0-release#flink-%E5%A4%9A%E6%BA%90%E5%85%A5%E6%B9%96-stream-api" class="hash-link" aria-label="Flink 多源入湖 Stream API的直接链接" title="Flink 多源入湖 Stream API的直接链接" translate="no">​</a></h2>
+<p>LakeSoul 从 2.1 版本起能够支持数据库整库同步，并提供了 <a href="https://lakesoul-io.github.io/zh-Hans/docs/Usage%20Docs/flink-cdc-sync" target="_blank" rel="noopener noreferrer" class="">MySQL 整库自动同步工具</a>。</p>
 <p>在本次 2.3 版本更新中，我们重构了整库同步时的 DDL 解析方式。具体来说，LakeSoul 在进行整库同步时不再需要上游提供 DDL 事件，或去上游数据库获取表的 Schema 等信息，而是直接从同步的数据中解析是否出现新表、是否已有表的 Schema 发生了变更。遇到新表或 Schema 变更时，会自动在 LakeSoul 湖仓中执行建表或 Schema 变更。</p>
-<p>这个改动使得 LakeSoul 可以支持任意类型的数据源入湖，例如 MySQL、Oracle 的 CDC 采集，或者从 Kafka 中消费 CDC 事件。开发者只需要将 CDC 消息解析为 <a href="https://github.com/lakesoul-io/LakeSoul/blob/main/lakesoul-flink/src/main/java/org/apache/flink/lakesoul/types/BinarySourceRecord.java" target="_blank" rel="noopener noreferrer">BinarySourceRecord</a> 对象，并创建 <code>DataStream&lt;BinarySourceRecord&gt;</code>，即可实现整库同步。LakeSoul 已经实现了从 Debezium DML 消息格式到 <code>BinarySourceRecord</code> 对象的转换，其他 CDC 格式可以参考实现。</p>
-<h2 class="anchor anchorWithStickyNavbar_LWe7" id="全局自动小文件合并compaction服务">全局自动小文件合并（Compaction）服务<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/07/17/lakesoul-2.3.0-release#%E5%85%A8%E5%B1%80%E8%87%AA%E5%8A%A8%E5%B0%8F%E6%96%87%E4%BB%B6%E5%90%88%E5%B9%B6compaction%E6%9C%8D%E5%8A%A1" class="hash-link" aria-label="全局自动小文件合并（Compaction）服务的直接链接" title="全局自动小文件合并（Compaction）服务的直接链接">​</a></h2>
+<p>这个改动使得 LakeSoul 可以支持任意类型的数据源入湖，例如 MySQL、Oracle 的 CDC 采集，或者从 Kafka 中消费 CDC 事件。开发者只需要将 CDC 消息解析为 <a href="https://github.com/lakesoul-io/LakeSoul/blob/main/integrations/lakesoul-flink/src/main/java/org/apache/flink/lakesoul/types/BinarySourceRecord.java" target="_blank" rel="noopener noreferrer" class="">BinarySourceRecord</a> 对象，并创建 <code>DataStream&lt;BinarySourceRecord&gt;</code>，即可实现整库同步。LakeSoul 已经实现了从 Debezium DML 消息格式到 <code>BinarySourceRecord</code> 对象的转换，其他 CDC 格式可以参考实现。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="全局自动小文件合并compaction服务">全局自动小文件合并（Compaction）服务<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/07/17/lakesoul-2.3.0-release#%E5%85%A8%E5%B1%80%E8%87%AA%E5%8A%A8%EF%BF%BD%EF%BF%BD%E5%B0%8F%E6%96%87%E4%BB%B6%E5%90%88%E5%B9%B6compaction%E6%9C%8D%E5%8A%A1" class="hash-link" aria-label="全局自动小文件合并（Compaction）服务的直接链接" title="全局自动小文件合并（Compaction）服务的直接链接" translate="no">​</a></h2>
 <p>LakeSoul 支持流式、并发的 Upsert 或 Append 操作，每次 Upsert/Append 都会写入一批文件，在读取时自动进行合并（Merge on Read）。</p>
-<p>LakeSoul 的 MOR 性能已经相对高效（参考<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release" target="_blank" rel="noopener noreferrer">之前的性能对比</a>），实测在 Upsert 100 次后的 MOR 性能下降幅度约 15%。不过为了能够有更高的读性能，LakeSoul 也提供了小文件合并（Compaction）的功能。Compaction 功能是一个 Spark 的 API，需要对每个表独立调用，使用起来较为繁琐。</p>
-<p>本次 2.3 版本更新，LakeSoul 提供了<a href="https://lakesoul-io.github.io/zh-Hans/docs/Usage%20Docs/auto-compaction-task" target="_blank" rel="noopener noreferrer">全局自动小文件合并服务</a>。这个服务实际是一个 Spark 作业，通过监听 LakeSoul PG 元数据库的写入事件，自动触发对符合条件的表的合并操作。这个合并服务有如下几个优点：</p>
+<p>LakeSoul 的 MOR 性能已经相对高效（参考<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release" target="_blank" rel="noopener noreferrer" class="">之前的性能对比</a>），实测在 Upsert 100 次后的 MOR 性能下降幅度约 15%。不过为了能够有更高的读性能，LakeSoul 也提供了小文件合并（Compaction）的功能。Compaction 功能是一个 Spark 的 API，需要对每个表独立调用，使用起来较为繁琐。</p>
+<p>本次 2.3 版本更新，LakeSoul 提供了<a href="https://lakesoul-io.github.io/zh-Hans/docs/Usage%20Docs/auto-compaction-task" target="_blank" rel="noopener noreferrer" class="">全局自动小文件合并服务</a>。这个服务实际是一个 Spark 作业，通过监听 LakeSoul PG 元数据库的写入事件，自动触发对符合条件的表的合并操作。这个合并服务有如下几个优点：</p>
 <ol>
-<li>全局合并。合并服务只需要在集群中启动一次，就会自动对所有表进行合并（也支持按 database 划分为多个），不需要再在各个表的写入作业中进行配置，使用方便。</li>
-<li>分离式的合并服务。由于 LakeSoul 能够支持并发写，因此合并服务的写入不影响其他写入作业，可以并发执行。</li>
-<li>弹性伸缩。全局合并服务使用 Spark 实现，可以通过开启 Spark 的 <a href="https://spark.apache.org/docs/3.3.1/job-scheduling.html#dynamic-resource-allocation" target="_blank" rel="noopener noreferrer">Dynamic Allocation</a> 实现自动弹性伸缩。</li>
+<li class="">全局合并。合并服务只需要在集群中启动一次，就会自动对所有表进行合并（也支持按 database 划分为多个），不需要再在各个表的写入作业中进行配置，使用方便。</li>
+<li class="">分离式的合并服务。由于 LakeSoul 能够支持并发写，因此合并服务的写入不影响其他写入作业，可以并发执行。</li>
+<li class="">弹性伸缩。全局合并服务使用 Spark 实现，可以通过开启 Spark 的 <a href="https://spark.apache.org/docs/3.3.1/job-scheduling.html#dynamic-resource-allocation" target="_blank" rel="noopener noreferrer" class="">Dynamic Allocation</a> 实现自动弹性伸缩。</li>
 </ol>
-<h2 class="anchor anchorWithStickyNavbar_LWe7" id="总结">总结<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/07/17/lakesoul-2.3.0-release#%E6%80%BB%E7%BB%93" class="hash-link" aria-label="总结的直接链接" title="总结的直接链接">​</a></h2>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="总结">总结<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/07/17/lakesoul-2.3.0-release#%E6%80%BB%E7%BB%93" class="hash-link" aria-label="总结的直接链接" title="总结的直接链接" translate="no">​</a></h2>
 <p>LakeSoul 2.3 版本更新，能够更好地支持构建大规模实时湖仓，提供了高性能 IO、全链路流式计算、方便快捷的多源入湖等核心功能，全局合并服务在提升性能的同时保持了简单易用的特性，降低了数据湖的维护成本。</p>
 <p>在下个版本，LakeSoul 还将原生支持 RBAC 权限控制、原生 Python 读取等功能。LakeSoul 目前是 Linux Foundation AI&amp;Data 的 Sandbox 孵化项目，也欢迎广大开发者和用户参与到社区中来，一起打造更快、更好用的湖仓一体框架。</p>]]></content:encoded>
         </item>
@@ -91,31 +179,31 @@
             <guid>https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release</guid>
             <pubDate>Fri, 21 Apr 2023 00:00:00 GMT</pubDate>
             <description><![CDATA[<!--]]></description>
-            <content:encoded><![CDATA[<p>近日，经过数月研发，开源湖仓框架 LakeSoul 发布了 2.2.0 版本（<a href="https://github.com/lakesoul-io/LakeSoul/releases/tag/v2.2.0" target="_blank" rel="noopener noreferrer">Github 发布日志</a>），这个版本最重要的升级是在 Spark、Flink 中默认启用了全新的 Native IO，性能再次获得显著提升，扩大了 LakeSoul 在云原生湖仓框架领域的性能领先优势。本文为您详细解读 LakeSoul 2.2.0 版本的更新以及 Native IO 的技术细节。</p>
-<h2 class="anchor anchorWithStickyNavbar_LWe7" id="lakesoul-220-版本更新内容">LakeSoul 2.2.0 版本更新内容<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release#lakesoul-220-%E7%89%88%E6%9C%AC%E6%9B%B4%E6%96%B0%E5%86%85%E5%AE%B9" class="hash-link" aria-label="LakeSoul 2.2.0 版本更新内容的直接链接" title="LakeSoul 2.2.0 版本更新内容的直接链接">​</a></h2>
+            <content:encoded><![CDATA[<p>近日，经过数月研发，开源湖仓框架 LakeSoul 发布了 2.2.0 版本（<a href="https://github.com/lakesoul-io/LakeSoul/releases/tag/v2.2.0" target="_blank" rel="noopener noreferrer" class="">Github 发布日志</a>），这个版本最重要的升级是在 Spark、Flink 中默认启用了全新的 Native IO，性能再次获得显著提升，扩大了 LakeSoul 在云原生湖仓框架领域的性能领先优势。本文为您详细解读 LakeSoul 2.2.0 版本的更新以及 Native IO 的技术细节。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="lakesoul-220-版本更新内容">LakeSoul 2.2.0 版本更新内容<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release#lakesoul-220-%E7%89%88%E6%9C%AC%E6%9B%B4%E6%96%B0%E5%86%85%E5%AE%B9" class="hash-link" aria-label="LakeSoul 2.2.0 版本更新内容的直接链接" title="LakeSoul 2.2.0 版本更新内容的直接链接" translate="no">​</a></h2>
 <p>在 2.2.0 版本中，LakeSoul 实现了全新的 Native IO，将全量、增量的读写逻辑都迁移到了新的 IO 层实现，并做了大量性能和正确性测试，在 Spark 和 Flink 中都默认启用了新 IO 层。</p>
-<p>2.2.0 版本还发布了 Spark 中的<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/snapshot-manage" target="_blank" rel="noopener noreferrer">快照读取、回滚和清理</a>、<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/incremental-query" target="_blank" rel="noopener noreferrer">增量批式读取、增量流式读取</a>等多个新接口，从而更为完善地支持高性能的流式增量的 ETL 数据建模流程。以下我们详细讲解这几个新的改进和功能点。</p>
-<h3 class="anchor anchorWithStickyNavbar_LWe7" id="1-native-io-详细解读">1. Native IO 详细解读<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release#1-native-io-%E8%AF%A6%E7%BB%86%E8%A7%A3%E8%AF%BB" class="hash-link" aria-label="1. Native IO 详细解读的直接链接" title="1. Native IO 详细解读的直接链接">​</a></h3>
+<p>2.2.0 版本还发布了 Spark 中的<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/snapshot-manage" target="_blank" rel="noopener noreferrer" class="">快照读取、回滚和清理</a>、<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/incremental-query" target="_blank" rel="noopener noreferrer" class="">增量批式读取、增量流式读取</a>等多个新接口，从而更为完善地支持高性能的流式增量的 ETL 数据建模流程。以下我们详细讲解这几个新的改进和功能点。</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-native-io-详细解读">1. Native IO 详细解读<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release#1-native-io-%E8%AF%A6%E7%BB%86%E8%A7%A3%E8%AF%BB" class="hash-link" aria-label="1. Native IO 详细解读的直接链接" title="1. Native IO 详细解读的直接链接" translate="no">​</a></h3>
 <p>作为云原生湖仓框架，对云存储以及 HDFS 的读写性能是重中之重。LakeSoul 支持流批一体的特性，在存储上针对主键表支持 Upsert 更新写入和 Merge on Read 读取，IO 层的实现有一定的复杂度。先前 LakeSoul 的 Upsert 写入主要依赖计算框架来实现，例如在 Spark 中，需要由 Spark 对主键进行 shuffle 和排序后写入存储，而读取时则在 Spark 中实现了一套有序文件归并的 Reader。这套实现带来几个问题：</p>
 <ol>
-<li>性能有优化空间。LakeSoul 主键模型采用哈希分桶有序的方式存储，在 Upsert 写入时不需要与历史合并，带来很高的写吞吐，但是 MOR 读时需要做多个文件的有序归并，在文件数较多的情况下，尤其是在高延迟对象存储的场景下，读性能有较大的影响，需要优化。</li>
-<li>原方案与 Spark 耦合较紧，不方便在 Flink 等其他计算引擎中复用读写逻辑，尤其是较为复杂的 MOR 读逻辑。</li>
-<li>原方案采用 Java 实现，不方便对接其他语言如 C++ 实现的计算引擎。</li>
+<li class="">性能有优化空间。LakeSoul 主键模型采用哈希分桶有序的方式存储，在 Upsert 写入时不需要与历史合并，带来很高的写吞吐，但是 MOR 读时需要做多个文件的有序归并，在文件数较多的情况下，尤其是在高延迟对象存储的场景下，读性能有较大的影响，需要优化。</li>
+<li class="">原方案与 Spark 耦合较紧，不方便在 Flink 等其他计算引擎中复用读写逻辑，尤其是较为复杂的 MOR 读逻辑。</li>
+<li class="">原方案采用 Java 实现，不方便对接其他语言如 C++ 实现的计算引擎。</li>
 </ol>
 <p>综合考虑以上几个问题，LakeSoul 选择使用 Native Code （Rust 语言）重新实现 IO 层的读写逻辑，并向上层提供基于 CFFI 的接口，以方便 Java、Python 等其他语言进行进一步封装，从而与计算引擎对接。具体的设计和实现包括如下几点：</p>
 <ol>
-<li>
+<li class="">
 <p>使用 Apache Arrow 和 Rust</p>
 <p>LakeSoul 使用 Parquet 作为物理存储格式，因此我们选择使用 Arrow 作为 IO 的内存中间表示层，一方面是因为 Arrow 作为成熟的内存列格式，有丰富的库支持，例如 Rust 的实现 Arrow-rs，另一方面选用列式格式可以获得向量化加速的能力，也能够很方便的对接向量化计算引擎。</p>
-<p>LakeSoul 依赖 Arrow 的 Rust 实现，即 <a href="https://github.com/apache/arrow-rs" target="_blank" rel="noopener noreferrer">arrow-rs</a>，其中已经包含了 Parquet Reader、Writer，以及对象存储的抽象层 object_store，能够很好地支持诸如 S3 等云原生对象存储。而选择 Rust 实现，主要考虑是 Rust 对异步的支持较为完善，对对象存储的操作均可实现为 async 接口，能够通过异步的方式对 IO 进行进一步优化。</p>
+<p>LakeSoul 依赖 Arrow 的 Rust 实现，即 <a href="https://github.com/apache/arrow-rs" target="_blank" rel="noopener noreferrer" class="">arrow-rs</a>，其中已经包含了 Parquet Reader、Writer，以及对象存储的抽象层 object_store，能够很好地支持诸如 S3 等云原生对象存储。而选择 Rust 实现，主要考虑是 Rust 对异步的支持较为完善，对对象存储的操作均可实现为 async 接口，能够通过异步的方式对 IO 进行进一步优化。</p>
 </li>
-<li>
+<li class="">
 <p>LakeSoul Native Writer</p>
-<p>LakeSoul 的 Native Writer，通过 Arrow-rs 中的 object_store 库所封装的 <a href="https://docs.amazonaws.cn/AmazonS3/latest/userguide/mpuoverview.html" target="_blank" rel="noopener noreferrer">MultipartUpload</a> 功能来实现单文件并发写。具体来说，Parquet 文件可以组织成多个 RowGroup，每个 RowGroup 会提前在内存中序列化为一个连续的 buffer。LakeSoul 将一个 RowGroup buffer 作为一个对象存储的 part，提交给后台线程异步上传，与此同时计算线程可以继续组织下一个 RowGroup 的内容，从而实现了单文件在对象存储上并发写入。</p>
-<p>LakeSoul Native Writer 支持在写入时对主键进行排序，这里使用了 <a href="https://github.com/apache/arrow-datafusion" target="_blank" rel="noopener noreferrer">Arrow DataFusion</a> 库的 Sort 实现，其支持将排序中间结果溢写（spill）到磁盘，这样 Writer 可以支持大批量的数据写入，这在 Flink Sink 中有比较重要的意义。其原因是主键的排序只是对同一批写入的文件排序，而 LakeSoul 的 Flink Sink 仅在 Flink 执行 checkpoint 时写出文件，而两次 checkpoint 间隔可能很长。通过磁盘溢写，避免了占用过大内存导致 OOM 的问题。</p>
+<p>LakeSoul 的 Native Writer，通过 Arrow-rs 中的 object_store 库所封装的 <a href="https://docs.amazonaws.cn/AmazonS3/latest/userguide/mpuoverview.html" target="_blank" rel="noopener noreferrer" class="">MultipartUpload</a> 功能来实现单文件并发写。具体来说，Parquet 文件可以组织成多个 RowGroup，每个 RowGroup 会提前在内存中序列化为一个连续的 buffer。LakeSoul 将一个 RowGroup buffer 作为一个对象存储的 part，提交给后台线程异步上传，与此同时计算线程可以继续组织下一个 RowGroup 的内容，从而实现了单文件在对象存储上并发写入。</p>
+<p>LakeSoul Native Writer 支持在写入时对主键进行排序，这里使用了 <a href="https://github.com/apache/arrow-datafusion" target="_blank" rel="noopener noreferrer" class="">Arrow DataFusion</a> 库的 Sort 实现，其支持将排序中间结果溢写（spill）到磁盘，这样 Writer 可以支持大批量的数据写入，这在 Flink Sink 中有比较重要的意义。其原因是主键的排序只是对同一批写入的文件排序，而 LakeSoul 的 Flink Sink 仅在 Flink 执行 checkpoint 时写出文件，而两次 checkpoint 间隔可能很长。通过磁盘溢写，避免了占用过大内存导致 OOM 的问题。</p>
 <p>使用对象存储的 MultipartUpload 还有一个优势，就是消除了 staging 中间文件以及 commit 时的文件拷贝开销。Staging 文件原先是为了避免在目标表或分区目录下出现尚未完整写入的结果，避免引起下游读到不完整的数据。无论是 Flink 还是 Spark，在写 Staging 文件时需要先在一个临时目录下写入，commit 时再重命名临时目录为最终目标目录，这样会带来溢写额外的开销，尤其是对象存储不支持原子重命名时，需要完整拷贝一遍数据。并且 Staging 文件也使得 Flink Sink 状态维护更为复杂。LakeSoul 支持 MultipartUpload 的 abort 操作，如果中间取消写入，则会 abort 未写完的文件，并且 LakeSoul 的元数据层在 Spark、Flink 中均实现了两阶段提交协议来保证一致性。</p>
 </li>
-<li>
+<li class="">
 <p>LakeSoul Native Reader</p>
 <p>Reader 部分，我们主要针对对象存储访问 Parquet 文件和 MOR 多个有序文件归并这两个方面做了优化。</p>
 <p>对象存储通常有着较高的延迟，arrow-rs 中的 object_store 库已经做了包括小请求合并（coalesce）和并发请求的优化，在我们实际测试中效果仍不够理想。因此我们做了两方面的进一步优化：</p>
@@ -123,15 +211,15 @@
 <p>第二个优化是对 Parquet 的 RowGroup 做后台异步 prefetch。这个同样也是为了能够让计算线程和 IO 线程能够同时工作，用预取掩盖延迟。默认会预取一个 RowGroup，避免占用过大内存。</p>
 <p>在 MOR 有序归并方面，我们基于 arrow-rs 实现了多个 Arrow RecordBatch 异步流的归并。实现时采用了 arrow-rs 提供的 Row Format 来优化主键的序关系比较性能，使用 interleave 来优化多个流合并为一个 RecordBatch 的性能。</p>
 </li>
-<li>
+<li class="">
 <p>Spark、Flink 引擎对接 Native IO 层</p>
-<p>前面提到，Native IO 层采用 Rust 实现。在其之上，我们封装了一层 C 接口，提供读和写的功能。其中读取时支持同步阻塞和异步回调两种方式，方便上层根据需要选择（写时只提供阻塞接口，因为底层已经做了 Multipart 上传的并发）。在 C 接口之上，使用 <a href="https://github.com/jnr/jnr-ffi" target="_blank" rel="noopener noreferrer">jnr-ffi</a> 实现了 Java 接口。最后在 Spark、Flink 侧分别实现了 Reader 和 Writer 的对接。</p>
+<p>前面提到，Native IO 层采用 Rust 实现。在其之上，我们封装了一层 C 接口，提供读和写的功能。其中读取时支持同步阻塞和异步回调两种方式，方便上层根据需要选择（写时只提供阻塞接口，因为底层已经做了 Multipart 上传的并发）。在 C 接口之上，使用 <a href="https://github.com/jnr/jnr-ffi" target="_blank" rel="noopener noreferrer" class="">jnr-ffi</a> 实现了 Java 接口。最后在 Spark、Flink 侧分别实现了 Reader 和 Writer 的对接。</p>
 </li>
-<li>
+<li class="">
 <p>LakeSoul IO 性能评测</p>
 <p>LakeSoul 的 Native IO 层对 Parquet 文件格式实现了向量化的读写，并对对象存储做了异步并发、预取等性能优化。对 Parquet 文件的直接读写，相比 Spark、Flink 中原生的 parquet-mr 和 Hadoop S3A 的实现，有着显著的性能提升：</p>
 <p><img decoding="async" loading="lazy" alt="nativeio-vs-parquet-mr" src="https://lakesoul-io.github.io/zh-Hans/assets/images/nativeio-vs-parquet-mr-3b41190f2d2c1dc51291e1d1af4cd929.png" width="1042" height="782" class="img_ev3q"></p>
-<p>我们也做了 LakeSoul 与 Hudi、Iceberg 在 COW、MOR 场景下的读写性能对比评测。评测场景是首先写入 1000 万条数据，然后 Upsert 10 次，每次 200 万行。该性能评测的数据和代码均已公开，见<a href="https://github.com/meta-soul/ccf-bdci2022-datalake-contest-examples/tree/mor" target="_blank" rel="noopener noreferrer">性能评测代码库</a>。性能对比如下：</p>
+<p>我们也做了 LakeSoul 与 Hudi、Iceberg 在 COW、MOR 场景下的读写性能对比评测。评测场景是首先写入 1000 万条数据，然后 Upsert 10 次，每次 200 万行。该性能评测的数据和代码均已公开，见<a href="https://github.com/meta-soul/ccf-bdci2022-datalake-contest-examples/tree/mor" target="_blank" rel="noopener noreferrer" class="">性能评测代码库</a>。性能对比如下：</p>
 <p><img decoding="async" loading="lazy" alt="write-perf" src="https://lakesoul-io.github.io/zh-Hans/assets/images/writer-perf-a56ed140af5beb2401506de10c079215.png" width="883" height="774" class="img_ev3q"></p>
 <p>写性能方面，对于 COW 模式，三个框架都需要全量重写数据，计算开销基本一致，LakeSoul 借助 Native IO 的优化，性能是最好的。对于 MOR 模式，LakeSoul 采用的主键分桶排序模式，不需要维护索引更新，因此取得了很高的写吞吐，显著优于其他两个框架。</p>
 <p><img decoding="async" loading="lazy" alt="read-perf" src="https://lakesoul-io.github.io/zh-Hans/assets/images/read-perf-10e6a3361ed4f6d7ca1d6ab38571472b.png" width="883" height="774" class="img_ev3q"></p>
@@ -139,13 +227,13 @@
 <p>值得一提的是，LakeSoul 在读写过程中，CPU、内存占用也都是三个框架之中最小的。另外，LakeSoul 的 MOR 读，将增量数据拆分为 100 次 Upsert 写入后，读性能仅有约 15% 的下降，也意味着 LakeSoul 可以在高频写入更新，并且没有 compaction 的情况下，仍然保证较好的读性能。</p>
 </li>
 </ol>
-<h3 class="anchor anchorWithStickyNavbar_LWe7" id="2-快照和增量读取功能介绍">2. 快照和增量读取功能介绍<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release#2-%E5%BF%AB%E7%85%A7%E5%92%8C%E5%A2%9E%E9%87%8F%E8%AF%BB%E5%8F%96%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%BB%8D" class="hash-link" aria-label="2. 快照和增量读取功能介绍的直接链接" title="2. 快照和增量读取功能介绍的直接链接">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-快照和增量读取功能介绍">2. 快照和增量读取功能介绍<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release#2-%E5%BF%AB%E7%85%A7%E5%92%8C%E5%A2%9E%E9%87%8F%E8%AF%BB%E5%8F%96%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%BB%8D" class="hash-link" aria-label="2. 快照和增量读取功能介绍的直接链接" title="2. 快照和增量读取功能介绍的直接链接" translate="no">​</a></h3>
 <p>LakeSoul 2.2.0 针对快照、增量场景，提供了一系列新的接口。LakeSoul 采用了 MVCC 的多版本控制机制，会在元数据中记录每个版本所对应的文件。因此可以很容易地支持快照读（又称 Time Travel），即读取之前某个时间点的数据快照版本。LakeSoul 还能够支持回滚到某个时间点的数据，方便在最新数据有问题时还原到之前的正确版本。</p>
 <p>对于快照读、快照回滚、快照清理，使用者只需要提供快照的时间点，用时间戳字符串表示，例如<code>"2022-01-01 15:15:15"</code>，该时间戳不需要与实际写入时间严格对应，这个时间会作为写入版本的时间戳上界，LakeSoul 会自动找到小于等于该时间戳所对应的快照版本。</p>
-<p>快照相关的功能点可以参考<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/snapshot-manage" target="_blank" rel="noopener noreferrer">快照使用教程</a></p>
-<p>LakeSoul 还提供了增量读取功能。在流式 ETL 中，增量读取功能具有重要意义，增量读能够让整个 ETL 链路都转为增量计算，提高实时性的同时还能节约计算资源。LakeSoul 2.2.0 支持在 Spark 中的增量 batch 读取、增量流式读取。增量流式读取时，LakeSoul 会作为 Spark 的 Streaming 数据源，自动发现并读取表的增量数据。具体使用方法可以参考<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/incremental-query" target="_blank" rel="noopener noreferrer">增量查询教程</a>。</p>
-<p>值得一提的是，不同于 Hudi、Iceberg，LakeSoul 对于主键表、非主键表均可支持增量读，对于 LakeSoul CDC 表（<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/flink-cdc-sink" target="_blank" rel="noopener noreferrer">参考 LakeSoul CDC 表格式</a>），也同样能够增量读取 CDC 流，这个流表示了 LakeSoul 表本身的增量修改，包括 insert、update 和 delete 操作，能够支持下游灵活的增量计算。在下一个版本，LakeSoul 将支持 LakeSoul 表的 CDC 增量流式读取为 Flink ChangeLog Stream，借助 Flink SQL 即可完成高效的流式增量 ETL 开发。</p>
-<h2 class="anchor anchorWithStickyNavbar_LWe7" id="总结">总结<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release#%E6%80%BB%E7%BB%93" class="hash-link" aria-label="总结的直接链接" title="总结的直接链接">​</a></h2>
+<p>快照相关的功能点可以参考<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/snapshot-manage" target="_blank" rel="noopener noreferrer" class="">快照使用教程</a></p>
+<p>LakeSoul 还提供了增量读取功能。在流式 ETL 中，增量读取功能具有重要意义，增量读能够让整个 ETL 链路都转为增量计算，提高实时性的同时还能节约计算资源。LakeSoul 2.2.0 支持在 Spark 中的增量 batch 读取、增量流式读取。增量流式读取时，LakeSoul 会作为 Spark 的 Streaming 数据源，自动发现并读取表的增量数据。具体使用方法可以参考<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/incremental-query" target="_blank" rel="noopener noreferrer" class="">增量查询教程</a>。</p>
+<p>值得一提的是，不同于 Hudi、Iceberg，LakeSoul 对于主键表、非主键表均可支持增量读，对于 LakeSoul CDC 表（<a href="https://lakesoul-io.github.io/zh-Hans/docs/Tutorials/flink-cdc-sink" target="_blank" rel="noopener noreferrer" class="">参考 LakeSoul CDC 表格式</a>），也同样能够增量读取 CDC 流，这个流表示了 LakeSoul 表本身的增量修改，包括 insert、update 和 delete 操作，能够支持下游灵活的增量计算。在下一个版本，LakeSoul 将支持 LakeSoul 表的 CDC 增量流式读取为 Flink ChangeLog Stream，借助 Flink SQL 即可完成高效的流式增量 ETL 开发。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="总结">总结<a href="https://lakesoul-io.github.io/zh-Hans/blog/2023/04/21/lakesoul-2.2.0-release#%E6%80%BB%E7%BB%93" class="hash-link" aria-label="总结的直接链接" title="总结的直接链接" translate="no">​</a></h2>
 <p>LakeSoul 2.2.0 发布了全新的 Native IO ，进一步扩大了云原生湖仓框架领域的性能优势。提供了快照和增量的接口，能够更好地支持流式数据建模开发。</p>
 <p>在下个版本，LakeSoul 将会发布全局自动 Compaction，Flink Stream SQL Source 等重要功能，敬请期待。</p>]]></content:encoded>
         </item>

@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunklakesoul_website=globalThis.webpackChunklakesoul_website||[]).push([[9647],{7121:(e,s,a)=>{a.r(s),a.d(s,{default:()=>o});a(6540);var l=a(8215),r=a(5500),u=a(7559),t=a(2831),c=a(1656),i=a(4848);function o(e){return(0,i.jsx)(r.e3,{className:(0,l.A)(u.G.wrapper.docsPages),children:(0,i.jsx)(c.A,{children:(0,t.v)(e.route.routes)})})}}}]);

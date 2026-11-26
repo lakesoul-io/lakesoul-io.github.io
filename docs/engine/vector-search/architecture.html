@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="docs-wrapper plugin-docs plugin-id-default docs-version-current docs-doc-page docs-doc-id-engine/vector-search/architecture" data-has-hydrated="false">
+<head>
+<meta charset="UTF-8">
+<meta name="generator" content="Docusaurus v3.10.2">
+<title data-rh="true">Vector search architecture and caching | LakeSoul</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://lakesoul-io.github.io/img/LakeSoul_Horizontal_White.png"><meta data-rh="true" name="twitter:image" content="https://lakesoul-io.github.io/img/LakeSoul_Horizontal_White.png"><meta data-rh="true" property="og:url" content="https://lakesoul-io.github.io/docs/engine/vector-search/architecture"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" property="og:locale:alternate" content="zh_Hans"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Vector search architecture and caching | LakeSoul"><meta data-rh="true" name="description" content="&lt;!--"><meta data-rh="true" property="og:description" content="&lt;!--"><link data-rh="true" rel="icon" href="/img/favicon.ico"><link data-rh="true" rel="canonical" href="https://lakesoul-io.github.io/docs/engine/vector-search/architecture"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/docs/engine/vector-search/architecture" hreflang="en"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/zh-Hans/docs/engine/vector-search/architecture" hreflang="zh-Hans"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/docs/engine/vector-search/architecture" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Architecture and caching","item":"https://lakesoul-io.github.io/docs/engine/vector-search/architecture"}]}</script><link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="LakeSoul RSS Feed">
+<link rel="alternate" type="application/atom+xml" href="/blog/atom.xml" title="LakeSoul Atom Feed"><link rel="stylesheet" href="/assets/css/styles.ca78febc.css">
+<script src="/assets/js/runtime~main.8a1d6985.js" defer="defer"></script>
+<script src="/assets/js/main.34448a39.js" defer="defer"></script>
+</head>
+<body>
+<svg style="display: none;"><defs>
+<symbol id="theme-svg-external-link" viewBox="0 0 24 24"><path fill="currentColor" d="M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z"/></symbol>
+</defs></svg>
+<script>document.documentElement.setAttribute("data-theme","light"),document.documentElement.setAttribute("data-theme-choice","light"),function(){try{const c=new URLSearchParams(window.location.search).entries();for(var[t,e]of c)if(t.startsWith("docusaurus-data-")){var a=t.replace("docusaurus-data-","data-");document.documentElement.setAttribute(a,e)}}catch(t){}}()</script><div id="__docusaurus"><div role="region" aria-label="Skip to main content"><a class="skipToContent_fXgn" href="#__docusaurus_skipToContent_fallback">Skip to main content</a></div><nav aria-label="Main" class="theme-layout-navbar navbar navbar--fixed-top"><div class="navbar__inner"><div class="theme-layout-navbar-left navbar__items"><button aria-label="Toggle navigation bar" aria-expanded="false" class="navbar__toggle clean-btn" type="button"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"></path></svg></button><a class="navbar__brand" href="/"><div class="navbar__logo"><img src="/img/logo.svg" alt="LakeSoul Logo" class="themedComponent_mlkZ themedComponent--light_NVdE"><img src="/img/logo.svg" alt="LakeSoul Logo" class="themedComponent_mlkZ themedComponent--dark_xIcU"></div><b class="navbar__title text--truncate">LakeSoul</b></a><a aria-current="page" class="navbar__item navbar__link navbar__link--active" href="/docs/get-started/what-is-lakesoul">Docs</a><a class="navbar__item navbar__link" href="/blog">Blog</a></div><div class="theme-layout-navbar-right navbar__items navbar__items--right"><div class="navbar__item dropdown dropdown--hoverable dropdown--right"><a href="#" aria-haspopup="true" aria-expanded="false" role="button" class="navbar__link"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" class="iconLanguage_nlXk"><path fill="currentColor" d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"></path></svg>English</a><ul class="dropdown__menu"><li><a href="/docs/engine/vector-search/architecture" target="_self" rel="noopener noreferrer" class="dropdown__link dropdown__link--active" lang="en">English</a></li><li><a href="/zh-Hans/docs/engine/vector-search/architecture" target="_self" rel="noopener noreferrer" class="dropdown__link" lang="zh-Hans">简体中文</a></li></ul></div><a href="https://github.com/lakesoul-io/LakeSoul" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a><div class="navbarSearchContainer_Bca1"></div></div></div><div role="presentation" class="navbar-sidebar__backdrop"></div></nav><div id="__docusaurus_skipToContent_fallback" class="theme-layout-main main-wrapper mainWrapper_z2l0"><div class="docsWrapper_hBAB"><button aria-label="Scroll back to top" class="clean-btn theme-back-to-top-button backToTopButton_sjWU" type="button"></button><div class="docRoot_UBD9"><aside class="theme-doc-sidebar-container docSidebarContainer_YfHR"><div class="sidebarViewport_aRkj"><div class="sidebar_njMd"><nav aria-label="Docs sidebar" class="menu thin-scrollbar menu_SIkG"><ul class="theme-doc-sidebar-menu menu__list"><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/get-started/what-is-lakesoul"><span class="categoryLinkLabel_W154">Get Started</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret menu__link--active" role="button" aria-expanded="true" href="/docs/engine/overview"><span class="categoryLinkLabel_W154">Engine</span></a></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/overview"><span class="linkLabel_WmDU">Overview</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/architecture"><span class="linkLabel_WmDU">Architecture &amp; format</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" tabindex="0" href="/docs/engine/postgres/overview"><span class="categoryLinkLabel_W154">PostgreSQL</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" tabindex="0" href="/docs/engine/incremental-sql/overview"><span class="categoryLinkLabel_W154">Incremental SQL</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret menu__link--active" role="button" aria-expanded="true" tabindex="0" href="/docs/engine/vector-search/quickstart"><span class="categoryLinkLabel_W154">Vector Search</span></a></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/vector-search/quickstart"><span class="linkLabel_WmDU">Quick start</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/vector-search/api"><span class="linkLabel_WmDU">Vector search API</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/vector-search/configuration"><span class="linkLabel_WmDU">Vector search configuration</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link menu__link--active" aria-current="page" tabindex="0" href="/docs/engine/vector-search/architecture"><span class="linkLabel_WmDU">Architecture and caching</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/vector-search/benchmarks"><span class="linkLabel_WmDU">Vector index benchmarks</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/vector-search/benchmark-local-file"><span class="linkLabel_WmDU">Benchmark: local file (SSD + memory)</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/vector-search/benchmark-minio-large"><span class="linkLabel_WmDU">Benchmark: MinIO L1 8 GiB / L2 16 GiB</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/vector-search/benchmark-minio-large-512m1g"><span class="linkLabel_WmDU">Benchmark: MinIO L1 512 MiB / L2 1 GiB</span></a></li></ul></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" tabindex="0" href="/docs/engine/full-text-search/overview"><span class="categoryLinkLabel_W154">Full-Text Search</span></a></div></li></ul></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/python/overview"><span class="categoryLinkLabel_W154">Python SDK</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/connectors/overview"><span class="categoryLinkLabel_W154">Connectors</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/operations/metadata-postgres"><span class="categoryLinkLabel_W154">Operations</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/development/environment"><span class="categoryLinkLabel_W154">Development</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/reference/compatibility"><span class="categoryLinkLabel_W154">Reference</span></a></div></li></ul></nav></div></div></aside><main class="docMainContainer_TBSr"><div class="container padding-top--md padding-bottom--lg"><div class="row"><div class="col docItemCol_VOVn"><div class="docItemContainer_Djhp"><article><nav class="theme-doc-breadcrumbs breadcrumbsContainer_Z_bl" aria-label="Breadcrumbs"><ul class="breadcrumbs"><li class="breadcrumbs__item"><a aria-label="Home page" class="breadcrumbs__link" href="/"><svg viewBox="0 0 24 24" class="breadcrumbHomeIcon_YNFT"><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" fill="currentColor"></path></svg></a></li><li class="breadcrumbs__item"><span class="breadcrumbs__link">Engine</span></li><li class="breadcrumbs__item"><span class="breadcrumbs__link">Vector Search</span></li><li class="breadcrumbs__item breadcrumbs__item--active"><span class="breadcrumbs__link">Architecture and caching</span></li></ul></nav><div class="tocCollapsible_ETCw theme-doc-toc-mobile tocMobile_ITEo"><button type="button" class="clean-btn tocCollapsibleButton_TO0P">On this page</button></div><div class="theme-doc-markdown markdown"><header><h1>Vector search architecture and caching</h1></header>
+<p>LakeSoul vector search is a secondary index on a lakehouse table, not a separate
+vector database: it stores candidate primary keys as <code>arrow-row</code> bytes and rows
+are read from the table&#x27;s files through merge-on-read. This page covers the
+layers, data model, index structure, query execution and — in most detail — the
+three-tier cache.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-layers-and-data-flow">1. Layers and data flow<a href="#1-layers-and-data-flow" class="hash-link" aria-label="Direct link to 1. Layers and data flow" title="Direct link to 1. Layers and data flow" translate="no">​</a></h2>
+<div class="language-mermaid codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-mermaid codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">flowchart TB</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    Access[&quot;Python / SQL / pgwire / batch&quot;] --&gt; Rule[&quot;pushdown rule&quot;]</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    Rule --&gt; Exec[&quot;LakeSoulVectorSearchExec&quot;]</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    Exec --&gt; Meta[(&quot;PostgreSQL: metadata + index catalog&quot;)]</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    Exec --&gt; Search[&quot;index search + candidate reads (lakesoul-io)&quot;]</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    Search &lt;--&gt; Cache[&quot;L1 memory / L2 SSD&quot;]</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    Search --&gt; Index[&quot;IvfRabitqIndex (lakesoul-vector)&quot;] --&gt; Store[(&quot;object store: data + _vector_index&quot;)]</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    Exec --&gt; Reader[&quot;LakeSoulReader + merge-on-read&quot;] --&gt; Store</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    Reader --&gt; Meta</span><br></div></code></pre></div></div>
+<table><thead><tr><th>Layer</th><th>Component</th><th>Responsibility</th></tr></thead><tbody><tr><td>Access</td><td>Python/Daft, DataFusion SQL, <code>postgres-lakesoul</code>, batch functions</td><td>Parse the call, return rows</td></tr><tr><td>Planning</td><td>Pushdown rule, <code>LakeSoulVectorSearchExec</code></td><td>Recognise top-k, resolve shards, plan the scan</td></tr><tr><td>Index IO</td><td><code>lakesoul-io</code></td><td>Builder, index search, candidate reads, caches</td></tr><tr><td>Index core</td><td><code>lakesoul-vector</code></td><td>IVF/RaBitQ, segments/mutations, commit model</td></tr><tr><td>Control plane</td><td><code>lakesoul-metadata</code></td><td>Catalog rows, reader leases, GC</td></tr><tr><td>Storage</td><td>object store + PostgreSQL</td><td>Immutable objects, transactional metadata</td></tr></tbody></table>
+<p>Dependencies are one-way: <code>lakesoul-vector</code> does not depend on <code>lakesoul-io</code>;
+the shard builder lives in <code>lakesoul-io</code> because it reads table data; DataFusion
+and the Python bindings sit on top. A query resolves the shards for one
+snapshot, probes them for candidates, deduplicates by version, reads rows (PK
+locator or <code>pk IN</code>), and optionally re-ranks exactly before <code>LIMIT</code>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-data-model-and-object-layout">2. Data model and object layout<a href="#2-data-model-and-object-layout" class="hash-link" aria-label="Direct link to 2. Data model and object layout" title="Direct link to 2. Data model and object layout" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="21-tables-partitions-hash-buckets-and-shards">2.1 Tables, partitions, hash buckets and shards<a href="#21-tables-partitions-hash-buckets-and-shards" class="hash-link" aria-label="Direct link to 2.1 Tables, partitions, hash buckets and shards" title="Direct link to 2.1 Tables, partitions, hash buckets and shards" translate="no">​</a></h3>
+<p>One <strong>shard</strong> per <code>(partition_desc, hash_bucket_id)</code>:</p>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">table</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">├── partition A, bucket 0   → one shard</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">├── partition A, bucket 1   → one shard</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">└── partition B, bucket 0   → one shard</span><br></div></code></pre></div></div>
+<p><code>partition_desc</code> is the partition directory relative to the table root (<code>-5</code>
+for unpartitioned tables); <code>hash_bucket_id</code> comes from the data file name and
+<code>hash_bucket_num</code>. Each shard has its own centroids, commit history, candidate
+budget and rebuild/GC lifecycle, mirroring write sharding: builds run in
+parallel and one shard can be rebuilt or dropped independently.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="22-objects-under-_vector_index">2.2 Objects under <code>_vector_index/</code><a href="#22-objects-under-_vector_index" class="hash-link" aria-label="Direct link to 22-objects-under-_vector_index" title="Direct link to 22-objects-under-_vector_index" translate="no">​</a></h3>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">{table_path}/_vector_index/{vector_column}/{partition_desc}/{bucket_id}/</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">├── cluster_0000_0000_&lt;rand&gt;.seg   # base segment of cluster 0</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">├── cluster_0000_0001_&lt;rand&gt;.seg   # delta segment of cluster 0</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">└── _mutations/g{generation:08}/</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    ├── &lt;txid&gt;.delta               # LSMD: updated/deleted keys + revision</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    └── &lt;txid&gt;.checkpoint          # LSMC: merged (key, revision) table</span><br></div></code></pre></div></div>
+<ul>
+<li class="">Everything is <strong>immutable</strong>; random suffixes keep concurrent builders from
+overwriting each other.</li>
+<li class="">A <strong>segment</strong> is a <code>SEG2</code> file with one cluster&#x27;s centroid, quantized codes
+and key bytes. The serialized header (<code>RBQH</code>, carrying <code>key_kind</code>) lives in
+the catalog.</li>
+<li class="">A <strong>mutation sidecar</strong> records updates/deletes without rewriting segments: a
+delta is a sorted key set plus a revision and a parent link; a checkpoint
+merges them into a <code>(key, revision)</code> table and bounds the chain.</li>
+<li class="">Catalog segment entries record covered data files (<code>data_files</code>) and
+<code>birth_version</code>, so readers find files the index does not cover yet.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="23-index-catalog-postgresql">2.3 Index catalog (PostgreSQL)<a href="#23-index-catalog-postgresql" class="hash-link" aria-label="Direct link to 2.3 Index catalog (PostgreSQL)" title="Direct link to 2.3 Index catalog (PostgreSQL)" translate="no">​</a></h3>
+<table><thead><tr><th>Table</th><th>Holds</th><th>Notes</th></tr></thead><tbody><tr><td><code>index_shard</code></td><td>One row per <code>(kind, index_prefix)</code></td><td><code>unique (kind, index_prefix)</code></td></tr><tr><td><code>index_commit</code></td><td><code>generation</code>, <code>version</code>, <code>header</code>, cumulative <code>segments</code>, mutation head/records, <code>superseded_at</code></td><td><code>unique (shard_id, generation, version)</code>; resolve reads the newest row</td></tr><tr><td><code>index_lease</code> / <code>index_read_lease</code></td><td>Reader leases: short loads / request-level batch reads</td><td>Keep segments alive during load; batch leases pin the commit and data file paths (no FK)</td></tr><tr><td><code>index_drop</code></td><td>Drop tombstones and cleanup state</td><td>Blocks a stale writer from recreating a dropped shard</td></tr></tbody></table>
+<p>Each commit row carries the <strong>cumulative</strong> segment list of its generation, so a
+shard resolves with one lookup. Old rows are kept for readers of earlier
+commits and removed by GC after the grace period.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="24-indexkey-primary-keys-as-arrow-row-bytes">2.4 <code>IndexKey</code>: primary keys as <code>arrow-row</code> bytes<a href="#24-indexkey-primary-keys-as-arrow-row-bytes" class="hash-link" aria-label="Direct link to 24-indexkey-primary-keys-as-arrow-row-bytes" title="Direct link to 24-indexkey-primary-keys-as-arrow-row-bytes" translate="no">​</a></h3>
+<p>Each vector is keyed by the <code>arrow-row</code> encoding of the table&#x27;s primary-key
+columns — the same layout the PK locator uses, so results are looked up without
+decoding. Single and composite keys are supported and the encoding is
+order-preserving. The header&#x27;s <code>key_kind</code> fingerprint is compared with the
+table schema; if it changed, the index is not used and the query scans
+exactly.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="25-commit-protocol">2.5 Commit protocol<a href="#25-commit-protocol" class="hash-link" aria-label="Direct link to 2.5 Commit protocol" title="Direct link to 2.5 Commit protocol" translate="no">​</a></h3>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">1. write immutable segment / mutation objects (random suffixes)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">2. catalog commit with compare-and-swap: expected = (generation, version);</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">   insert a new index_commit row with the cumulative segment list</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">3. on conflict: re-resolve, rewrite the sidecar at the new revision</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">   (segments are never rewritten), retry a bounded number of times</span><br></div></code></pre></div></div>
+<p>A delete-only commit carries no segments, only a sidecar; a rebuild starts a new
+<code>generation</code> at <code>version = 1</code> and clears the mutation chain. The unique
+<code>(shard_id, generation, version)</code> constraint is the CAS primitive.</p>
+<p>A <code>generation</code> is one incarnation of a shard&#x27;s index (bumped only by rebuild); a
+<code>version</code> is the commit revision within a generation and is comparable across
+clusters. <code>segment_version</code> is a cluster-local delta counter, while
+<code>birth_version</code> is the global catalog revision at which a segment was published
+— the newest copy of a key wins on <code>birth_version</code>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-index-structure-and-maintenance">3. Index structure and maintenance<a href="#3-index-structure-and-maintenance" class="hash-link" aria-label="Direct link to 3. Index structure and maintenance" title="Direct link to 3. Index structure and maintenance" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="31-ivf-clusters">3.1 IVF clusters<a href="#31-ivf-clusters" class="hash-link" aria-label="Direct link to 3.1 IVF clusters" title="Direct link to 3.1 IVF clusters" translate="no">​</a></h3>
+<p>Each shard has <code>nlist</code> centroid clusters trained by k-means; a query selects
+the <code>nprobe</code> nearest (L2: smallest distance, inner product: largest dot) and
+probes only those. <code>nlist</code> is clamped to the vector count.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="32-rabitq-and-fastscan">3.2 RaBitQ and FastScan<a href="#32-rabitq-and-fastscan" class="hash-link" aria-label="Direct link to 3.2 RaBitQ and FastScan" title="Direct link to 3.2 RaBitQ and FastScan" translate="no">​</a></h3>
+<p>Each vector stores a 1-bit code per dimension, an <strong>ex-code</strong> of
+<code>total_bits - 1</code> bits, factors and residual statistics. The query is randomly
+rotated and a LUT turns 1-bit codes into accumulations. Vectors are packed in
+<strong>32-vector batches</strong>, so FastScan estimates distances with SIMD, prunes by a
+lower bound, decodes survivors with the ex-code and pushes them into a bounded
+top-k heap. With <code>ex_bits = 0</code>, refinement is skipped.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="33-base-and-delta-segments">3.3 Base and delta segments<a href="#33-base-and-delta-segments" class="hash-link" aria-label="Direct link to 3.3 Base and delta segments" title="Direct link to 3.3 Base and delta segments" translate="no">​</a></h3>
+<p>The base segment of a cluster (<code>segment_version = 0</code>) holds its centroid and
+the vectors present at build time. Every incremental write appends <strong>delta
+segments</strong> with only the new vectors; existing segments are never rewritten. A
+query merges base and deltas, applies the mutation mask before distance
+computation, and scans a cluster&#x27;s tail of fewer than 32 pending vectors
+individually.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="34-build-modes">3.4 Build modes<a href="#34-build-modes" class="hash-link" aria-label="Direct link to 3.4 Build modes" title="Direct link to 3.4 Build modes" translate="no">​</a></h3>
+<table><thead><tr><th>Mode</th><th>Reads</th><th>Writes</th><th>Result</th></tr></thead><tbody><tr><td>Fresh</td><td>All active files of the shard</td><td>Base segments per cluster</td><td>Generation 1, version 1</td></tr><tr><td>Incremental</td><td>Newly committed files only</td><td>One delta per touched cluster</td><td>Same generation, <code>version + 1</code></td></tr><tr><td>Rebuild</td><td>All active files of the shard</td><td>Fresh base segments (new k-means)</td><td>New generation, version 1, mutation chain cleared</td></tr></tbody></table>
+<p>A fresh build is two-pass and bounded-memory: pass 1 streams shard vectors into
+a reservoir for k-means, pass 2 streams them for quantization; raw vectors are
+never materialized as one array. Incremental builds load base centroids,
+quantize new vectors into deltas and deduplicate keys.</p>
+<p>The rebuild policy is per shard: <code>rebuild_mode = &quot;auto&quot;</code> (default) rebuilds the
+shard when <strong>any</strong> cluster has <code>delta_vectors / base_vectors &gt; max_delta_ratio</code> (default <code>1.0</code>); per-cluster detection reacts earlier to
+concentrated drift and does not fire on uniform growth. <code>&quot;none&quot;</code> only appends
+deltas. Native-engine writers apply the policy after commits; Python-SDK writes
+append deltas and use an explicit rebuild. A table with
+<code>index_maintenance = &#x27;deferred&#x27;</code> commits data only and builds pending shards
+later.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="35-lazy-cluster-loading">3.5 Lazy cluster loading<a href="#35-lazy-cluster-loading" class="hash-link" aria-label="Direct link to 3.5 Lazy cluster loading" title="Direct link to 3.5 Lazy cluster loading" translate="no">​</a></h3>
+<p>A query probes only <code>nprobe</code> of <code>nlist</code> clusters, so loading all payloads
+eagerly is wasteful for very large shards. In lazy mode the index keeps only
+the centroid selector and loads a cluster payload on first probe into a
+byte-budgeted LRU; concurrent misses share one cancellation-aware load.
+<code>LAKESOUL_VECTOR_LAZY_INDEX=auto</code> (default) enables it for large shards (at
+least 64 clusters and either a ~1 GiB index or ≥2 million vectors); <code>1</code> forces
+lazy, <code>0</code> forces eager. Small shards keep the eager cache, which has lower
+per-query overhead; exact re-rank still reads candidates through the block
+path below.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="4-query-execution">4. Query execution<a href="#4-query-execution" class="hash-link" aria-label="Direct link to 4. Query execution" title="Direct link to 4. Query execution" translate="no">​</a></h2>
+<p>Entry points are DataFusion SQL (<code>ORDER BY array_distance(...) LIMIT k</code> becomes
+a candidate scan), Python <code>table.search</code>/<code>search_batch</code> (the same SQL shape on
+an in-process session), the pgwire endpoint (pgvector operators and
+<code>SET ivfflat.probes</code>), the native batch table functions, and the low-level
+<code>table.scan().options(reader_options=...)</code> candidate API.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="41-resolving-shards-and-leases">4.1 Resolving shards and leases<a href="#41-resolving-shards-and-leases" class="hash-link" aria-label="Direct link to 4.1 Resolving shards and leases" title="Direct link to 4.1 Resolving shards and leases" translate="no">​</a></h3>
+<p>Planning resolves active files to index prefixes and reads one catalog view per
+shard (commit, generation, version, header, segments, mutation head). The reader
+receives resolved shards and performs no metadata queries. A lease is taken only
+when the shard is not cached, covering the load window; a cache hit needs none.
+Long batch requests pin a request-level lease instead (section 6).</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="42-index-only-vs-exact">4.2 Index-only vs exact<a href="#42-index-only-vs-exact" class="hash-link" aria-label="Direct link to 4.2 Index-only vs exact" title="Direct link to 4.2 Index-only vs exact" translate="no">​</a></h3>
+<table><thead><tr><th>Mode</th><th>Ordering</th><th>Vector-column reads</th><th>Distance</th></tr></thead><tbody><tr><td><code>rerank=&quot;index&quot;</code> (default)</td><td>Quantized index distance</td><td>None</td><td>Index estimate</td></tr><tr><td><code>rerank=&quot;exact&quot;</code></td><td>Candidates re-ranked on stored vectors</td><td>Candidate rows only</td><td>Exact L2/IP</td></tr></tbody></table>
+<p>In exact SQL plans the exec node returns candidates and the <code>Sort</code> above
+computes the exact top-k; index-only plans remove that sort because the node
+orders by the reserved distance column. Exact mode overfetches candidates
+(<code>top_k × exact_overfetch</code>, default 10).</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="43-coverage-and-deduplication">4.3 Coverage and deduplication<a href="#43-coverage-and-deduplication" class="hash-link" aria-label="Direct link to 4.3 Coverage and deduplication" title="Direct link to 4.3 Coverage and deduplication" translate="no">​</a></h3>
+<p>The index is maintained after the data commit, so a reader may see files no
+segment covers yet: it computes <code>pending = active files − covered files</code>,
+exact-scans them and marks their candidates <code>birth_version = u64::MAX</code> so they
+win deduplication. Candidates for one request are merged by <code>IndexKey</code>; when a
+key appears in several clusters, segments or uncovered files, the copy with the
+highest <code>birth_version</code> wins and its score is ranked. The catalog revision is
+global, so this is correct across clusters.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="44-row-reads">4.4 Row reads<a href="#44-row-reads" class="hash-link" aria-label="Direct link to 4.4 Row reads" title="Direct link to 4.4 Row reads" translate="no">​</a></h3>
+<p>Candidates are keys, not rows. Two strategies fetch rows:</p>
+<ul>
+<li class=""><strong>PK locator (preferred).</strong> Each data file gets a sorted, mmap&#x27;ed key index
+using the same <code>arrow-row</code> encoding, kept in the shared disk cache and reused
+because files are immutable. A lookup binary-searches it, converts keys to
+row ranges and fetches only those rows (Vortex row indices / Parquet row
+selection). A candidate budget bounds it; it falls back when exactness is not
+provable.</li>
+<li class=""><strong><code>pk IN (...)</code> pushdown (fallback).</strong> Keys become per-column filters in the
+scans; composite keys use a superset and merge-on-read restores exactness.</li>
+</ul>
+<p>Rows then go through <strong>merge-on-read</strong>, which keeps the newest version per key
+and drops CDC deletes; an index hit is only a candidate, and the merge decides
+the row. Exact re-rank is two-phase: phase 1 ranks on key and vector columns and
+keeps what <code>LIMIT</code> can return; phase 2 fetches those rows&#x27; payloads. A filter
+above the scan disables phase 2 because it can change which rows the limit
+returns.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="45-multiple-columns-and-native-batch">4.5 Multiple columns and native batch<a href="#45-multiple-columns-and-native-batch" class="hash-link" aria-label="Direct link to 4.5 Multiple columns and native batch" title="Direct link to 4.5 Multiple columns and native batch" translate="no">​</a></h3>
+<p>Multi-column queries search each declared column independently, <strong>intersect</strong>
+the candidates and rank by the weighted sum of distances; columns must share the
+metric, and index-only fusion is L2-only. The native batch entry pins one
+snapshot, one set of index reads and one request lease, then processes queries in
+<strong>bounded windows</strong> (default 256 queries, bounded parallelism, IO concurrency
+and transient memory). Results stream as <code>(query_id, rank, id, distance)</code> and
+are unordered; the entry requires a single <code>Int64</code> key named <code>id</code>, exact index
+coverage and no CDC/mutation chain, and otherwise rejects the request.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="46-fallbacks">4.6 Fallbacks<a href="#46-fallbacks" class="hash-link" aria-label="Direct link to 4.6 Fallbacks" title="Direct link to 4.6 Fallbacks" translate="no">​</a></h3>
+<p>When correctness cannot be proven, the query runs an exact scan (slower but
+correct): missing index, <code>key_kind</code> mismatch, exact-only metric, or unknown shape.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="5-caching">5. Caching<a href="#5-caching" class="hash-link" aria-label="Direct link to 5. Caching" title="Direct link to 5. Caching" translate="no">​</a></h2>
+<p>All caches are <strong>per process</strong>: they reduce latency, and the object store is the
+source of truth.</p>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">L1 process memory : parsed index, lazy clusters, snapshots, decoded blocks</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">L2 local SSD      : shared DiskCache + optional whole-file index cache</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">L3 object store   : data files + _vector_index/...  (source of truth)</span><br></div></code></pre></div></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="51-l1-process-memory">5.1 L1: process memory<a href="#51-l1-process-memory" class="hash-link" aria-label="Direct link to 5.1 L1: process memory" title="Direct link to 5.1 L1: process memory" translate="no">​</a></h3>
+<p><strong>Eager parsed index cache.</strong> A process-wide <code>moka</code> weighted LRU keyed by
+<code>(index kind, store identity, index prefix)</code>; each entry records the catalog
+<code>commit_id</code> and is reused only when it matches, so a commit or rebuild
+invalidates the shard next query. Concurrent misses share one load; an
+oversized entry is served once and not retained. Store identity derives from the
+store&#x27;s configuration, not the handle, so SQL and native readers share an entry;
+other endpoints get a duplicate, never a wrong one.</p>
+<p><strong>Lazy cluster cache.</strong> For lazy shards, payloads live in a byte-budgeted LRU
+keyed by store identity, prefix, commit id and cluster id; loads are
+single-flight and cancellation-aware, and payloads/mutation masks are <code>Arc</code>
+views, never copied.</p>
+<p><strong>Snapshot cache.</strong> The provider/executor caches the resolved shard list of a
+query snapshot, so repeated statements skip the catalog lookup. At most two
+snapshots are kept within the snapshot budget; the key includes table/index
+prefixes, <code>vector_index_epoch</code>, store identity and the file set. Entries pin
+index shards the eager cache may evict, hence the separate budget; a metadata
+refresh or dropped index invalidates them.</p>
+<p><strong>Decoded block cache.</strong> Exact re-rank reads only candidate rows&#x27; vectors. The
+per-file/column <code>VectorBlockSource</code> decodes fixed-size blocks into a <code>moka</code>
+weighted LRU keyed by <code>(source_hash, field_hash, block_id)</code> (file + namespace,
+column layout, ordinal). Blocks are raw little-endian rows sized by a ~256 KiB
+target with rows from the L1 budget (clamped 32–1024; expert override
+available). Only fixed-size list columns take this path.</p>
+<p><strong>Block sources and file handles.</strong> Up to 16 opened block sources and 1024
+opened Vortex files are kept to amortize footer/row planning
+(<code>LAKESOUL_VECTOR_BLOCK_SOURCE_CACHE=0</code> disables the former).</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="52-l1-budget">5.2 L1 budget<a href="#52-l1-budget" class="hash-link" aria-label="Direct link to 5.2 L1 budget" title="Direct link to 5.2 L1 budget" translate="no">​</a></h3>
+<p><code>LAKESOUL_VECTOR_MEMORY_BYTES</code> sets the L1 budget (default 512 MiB);
+<code>LAKESOUL_VECTOR_CACHE=0</code> disables the vector caches. With a unified budget:</p>
+<table><thead><tr><th>Share</th><th>Unified</th><th>Legacy default</th></tr></thead><tbody><tr><td>Cluster cache (eager index + lazy payloads)</td><td>60%</td><td>512 MiB</td></tr><tr><td>Snapshot cache</td><td>10% (clamped 64–512 MiB)</td><td>512 MiB</td></tr><tr><td>Decoded-block cache</td><td>30%</td><td>256 MiB</td></tr></tbody></table>
+<p><code>LAKESOUL_VECTOR_BLOCK_CACHE_BYTES</code> overrides the block share (the others have
+expert overrides too). Values are read at first cache use, so set them before
+starting the process or importing the SDK.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="53-l2-shared-diskcache">5.3 L2: shared DiskCache<a href="#53-l2-shared-diskcache" class="hash-link" aria-label="Direct link to 5.3 L2: shared DiskCache" title="Direct link to 5.3 L2: shared DiskCache" translate="no">​</a></h3>
+<p>The vector L2 is the shared LakeSoul read-through disk cache, not a vector-only
+cache. Reads are stored in file-aligned <strong>4 MiB pages</strong> (<code>LAKESOUL_CACHE_PAGE_BYTES</code>),
+so two reads share an entry exactly when they touch the same pages. Capacity and
+path are <code>LAKESOUL_CACHE_SIZE</code> (default 1 GiB when enabled) and
+<code>LAKESOUL_CACHE_PATH</code> (default <code>lakesoul_cache_dir</code>). It holds table data pages,
+PK locator key indexes and decoded blocks; decoded blocks are block-sized
+entries, not 4 MiB pages, but share the capacity and LRU. It is the generic
+LakeSoul cache, enabled with <code>LAKESOUL_CACHE</code>, reused instead of a second disk
+cache.</p>
+<p>Capacity is enforced per process with weighted LRU eviction (not a global quota);
+keys carry the object-store identity token, so endpoints never share entries.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="54-l2-optional-index-segment-cache">5.4 L2: optional index segment cache<a href="#54-l2-optional-index-segment-cache" class="hash-link" aria-label="Direct link to 5.4 L2: optional index segment cache" title="Direct link to 5.4 L2: optional index segment cache" translate="no">​</a></h3>
+<p>The eager cache only helps while a parsed shard fits in memory. The optional
+<code>IndexSsdCache</code> keeps <strong>whole immutable index files</strong> (segments, mutation
+sidecars) on local disk, so a cold process pays a local read plus parse instead
+of an object-store fetch:</p>
+<ul>
+<li class=""><code>LAKESOUL_INDEX_SSD_BYTES</code> — byte budget; <code>0</code>/unset disables it (an expert
+override).</li>
+<li class=""><code>LAKESOUL_INDEX_SSD_DIR</code> — directory, default
+<code>&lt;LAKESOUL_CACHE_PATH&gt;/index-cache</code> (or a temporary <code>lakesoul-index-cache</code>);
+<code>LAKESOUL_INDEX_SSD_KIND</code> names the namespace (default <code>index-v1</code>).</li>
+</ul>
+<p>Entries are downloaded to a temporary file, <code>fsync</code>-ed and atomically renamed,
+so readers never see half-written files; eviction unlinks the file after
+in-flight readers release it; capacity is a <code>moka</code> weighted LRU over whole
+files. After a restart the cache lazily scans its directory and adopts
+format-valid entries for eviction bookkeeping (mtime approximates recency),
+trimming it to the budget. It is installed only for index loading; writes and
+listings delegate to the inner store and HEAD/conditional GETs are delegated.
+Its budget is independent of L2.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="55-l3-object-store-and-the-read-through-bypass">5.5 L3 object store and the read-through bypass<a href="#55-l3-object-store-and-the-read-through-bypass" class="hash-link" aria-label="Direct link to 5.5 L3 object store and the read-through bypass" title="Direct link to 5.5 L3 object store and the read-through bypass" translate="no">​</a></h3>
+<p>The object store is authoritative; L1/L2 only reduce latency. Two vector IO
+paths deliberately avoid the generic page cache:</p>
+<ul>
+<li class=""><strong>Index segment reads.</strong> The vector index directory is a <strong>bypass path</strong> in
+the read-through cache: reads under <code>_vector_index/</code> go straight to the inner
+object store. Index files are immutable and read once per cold shard, so
+page-caching them adds a HEAD and a page-sized write for no reuse and churns
+the shared L2 with small-object reads.</li>
+<li class=""><strong>Exact candidate reads.</strong> The block source issues many small one-shot range
+reads per query and takes the <strong>raw inner store</strong> instead of the read-through
+wrapper, avoiding per-read bookkeeping. Decoded blocks are admitted to L1 and
+to the shared disk cache as block-sized entries.</li>
+</ul>
+<p>Non-vector data keeps the read-through page cache; vector search does not fill
+the shared L2 with 4 MiB data pages or evict table pages through it.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="56-lifetime-and-invalidation">5.6 Lifetime and invalidation<a href="#56-lifetime-and-invalidation" class="hash-link" aria-label="Direct link to 5.6 Lifetime and invalidation" title="Direct link to 5.6 Lifetime and invalidation" translate="no">​</a></h3>
+<table><thead><tr><th>Event</th><th>L1</th><th>L2</th></tr></thead><tbody><tr><td>Cache instance recreated in one process</td><td>Rebuilt; L2 hits still work (store token stable within the process)</td><td>Serves entries written earlier by the same process</td></tr><tr><td>Process restart</td><td>Empty</td><td><strong>No reuse.</strong> Disk keys carry a process nonce, so vector L2 entries do not hit, including the index segment cache; the persistent index directory is lazily scanned for bookkeeping and refetched</td></tr><tr><td>Delta commit or rebuild</td><td>Eager entry mismatches <code>commit_id</code> and reloads; lazy shards/snapshots are keyed by commit/epoch</td><td>Immutable files are keyed by path: new commits reference new files (fetched on demand); old files age out by LRU</td></tr><tr><td><code>drop_vector_index</code></td><td>Eager index, lazy shards, snapshots and PK-locator entries for the prefix are invalidated; <code>vector_index_epoch</code> is bumped</td><td>Objects are deleted after the drop&#x27;s grace period</td></tr></tbody></table>
+<p>Caches are process-local: processes do not share hits and capacity is per
+process; both tiers evict by LRU under memory pressure, and an entry larger than
+the whole budget is never retained. The index segment directory is safe to share
+(immutable files, atomic rename) but does not create cross-process hits; give
+each process its own directory when capacity should be per process.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="6-concurrency-consistency-and-garbage-collection">6. Concurrency, consistency and garbage collection<a href="#6-concurrency-consistency-and-garbage-collection" class="hash-link" aria-label="Direct link to 6. Concurrency, consistency and garbage collection" title="Direct link to 6. Concurrency, consistency and garbage collection" translate="no">​</a></h2>
+<p><strong>Commit concurrency.</strong> The unique <code>(shard_id, generation, version)</code> constraint
+serializes commits per shard: a writer validates its expected version and
+inserts a row in one transaction; a loser gets a conflict, rewrites its sidecar
+and retries. Randomly named immutable segments mean a loser&#x27;s segment is only
+an orphan, collected later.</p>
+<p><strong>Read consistency.</strong> A query reads one catalog view per shard and one snapshot
+and does not re-resolve during execution, so results match that snapshot under
+merge-on-read. Cross-node visibility is immediate except for optional
+<code>LAKESOUL_METADATA_TTL_MS</code> memoization.</p>
+<p><strong>Read leases.</strong> Short <code>index_lease</code> rows (TTL
+<code>LAKESOUL_VECTOR_INDEX_LEASE_TTL_SECS</code>, default 300 s) cover index loads not
+served by the process cache. Native batch requests use <code>index_read_lease</code> rows
+(TTL 120 s, renewed every 30 s) pinning the index commit and data file paths;
+losing the lease cancels the request.</p>
+<p><strong>Drop and tombstones.</strong> A drop is a logical delete followed by physical
+cleanup. The prefix gets an <code>index_drop</code> tombstone so a stale writer&#x27;s
+build/commit becomes a no-op; <code>vector_index_epoch</code> is bumped and local caches
+invalidated. Cleanup waits for the grace period and active leases, then walks
+<code>tombstoned → control_plane_deleted → objects_pending → tombstone_retained</code>
+(or <code>objects_failed</code>, retried by GC). The tombstone remains until a rebuild or
+declaration re-creates the index.</p>
+<p><strong>Garbage collection.</strong> <code>gc_vector_index</code> keeps the latest <code>keep_generations</code>
+(default 1) generations, deletes commit rows superseded for longer than
+<code>grace_seconds</code> (default 3600), and removes unreferenced segments and eliminated
+generations&#x27; sidecars. The write path amortizes a shard GC every
+<code>LAKESOUL_INDEX_GC_EVERY</code> writes (default 16) when grace is non-zero.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="7-design-trade-offs">7. Design trade-offs<a href="#7-design-trade-offs" class="hash-link" aria-label="Direct link to 7. Design trade-offs" title="Direct link to 7. Design trade-offs" translate="no">​</a></h2>
+<ul>
+<li class=""><strong>IVF + RaBitQ</strong> — compact codes, SIMD FastScan, bounded streaming build and
+simpler persistence than a graph index; approximate distances need a re-rank.</li>
+<li class=""><strong>Sidecar index</strong> — formats stay unchanged, any engine can read/write, and the
+index is rebuildable/droppable; the cost is the catalog/commit protocol.</li>
+<li class=""><strong>Shard per <code>(partition, bucket)</code></strong> — parallel build/search and independent
+rebuild/GC; the cost is more catalog rows and small-segment cold opens.</li>
+<li class=""><strong>Append-only segments + mutation sidecars</strong> — writes never rewrite history and
+deletes avoid read-modify-write; old copies need masking and rebuild compacts.</li>
+<li class=""><strong>Quantized order by default</strong> — avoids reading candidate vector columns on
+the common path; recall is bounded by index accuracy and exact costs reads.</li>
+<li class=""><strong><code>arrow-row</code> keys</strong> — match table ordering, support composite keys and let
+the PK locator reuse the layout; a primary-key schema change invalidates the
+index.</li>
+<li class=""><strong>Per-process caches</strong> — no external cache service or network hop; there is no
+cross-process sharing and L2 is rebuilt after a restart.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="next">Next<a href="#next" class="hash-link" aria-label="Direct link to Next" title="Direct link to Next" translate="no">​</a></h2>
+<p><a class="" href="/docs/engine/vector-search/configuration">Configuration</a> for index parameters and cache variables,
+<a class="" href="/docs/engine/vector-search/api">API reference</a> for the query surface, and
+<a class="" href="/docs/engine/vector-search/benchmarks">benchmarks</a> for measured recall and throughput.</p></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href="https://github.com/lakesoul-io/LakeSoul/tree/main/website/docs/engine/vector-search/architecture.md" target="_blank" rel="noopener noreferrer" class="theme-edit-this-page"><svg fill="currentColor" height="20" width="20" viewBox="0 0 40 40" class="iconEdit_Z9Sw" aria-hidden="true"><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"></path></g></svg>Edit this page</a></div><div class="col lastUpdated_JAkA"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/docs/engine/vector-search/configuration"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">Vector search configuration</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/docs/engine/vector-search/benchmarks"><div class="pagination-nav__sublabel">Next</div><div class="pagination-nav__label">Vector index benchmarks</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#1-layers-and-data-flow" class="table-of-contents__link toc-highlight">1. Layers and data flow</a></li><li><a href="#2-data-model-and-object-layout" class="table-of-contents__link toc-highlight">2. Data model and object layout</a><ul><li><a href="#21-tables-partitions-hash-buckets-and-shards" class="table-of-contents__link toc-highlight">2.1 Tables, partitions, hash buckets and shards</a></li><li><a href="#22-objects-under-_vector_index" class="table-of-contents__link toc-highlight">2.2 Objects under <code>_vector_index/</code></a></li><li><a href="#23-index-catalog-postgresql" class="table-of-contents__link toc-highlight">2.3 Index catalog (PostgreSQL)</a></li><li><a href="#24-indexkey-primary-keys-as-arrow-row-bytes" class="table-of-contents__link toc-highlight">2.4 <code>IndexKey</code>: primary keys as <code>arrow-row</code> bytes</a></li><li><a href="#25-commit-protocol" class="table-of-contents__link toc-highlight">2.5 Commit protocol</a></li></ul></li><li><a href="#3-index-structure-and-maintenance" class="table-of-contents__link toc-highlight">3. Index structure and maintenance</a><ul><li><a href="#31-ivf-clusters" class="table-of-contents__link toc-highlight">3.1 IVF clusters</a></li><li><a href="#32-rabitq-and-fastscan" class="table-of-contents__link toc-highlight">3.2 RaBitQ and FastScan</a></li><li><a href="#33-base-and-delta-segments" class="table-of-contents__link toc-highlight">3.3 Base and delta segments</a></li><li><a href="#34-build-modes" class="table-of-contents__link toc-highlight">3.4 Build modes</a></li><li><a href="#35-lazy-cluster-loading" class="table-of-contents__link toc-highlight">3.5 Lazy cluster loading</a></li></ul></li><li><a href="#4-query-execution" class="table-of-contents__link toc-highlight">4. Query execution</a><ul><li><a href="#41-resolving-shards-and-leases" class="table-of-contents__link toc-highlight">4.1 Resolving shards and leases</a></li><li><a href="#42-index-only-vs-exact" class="table-of-contents__link toc-highlight">4.2 Index-only vs exact</a></li><li><a href="#43-coverage-and-deduplication" class="table-of-contents__link toc-highlight">4.3 Coverage and deduplication</a></li><li><a href="#44-row-reads" class="table-of-contents__link toc-highlight">4.4 Row reads</a></li><li><a href="#45-multiple-columns-and-native-batch" class="table-of-contents__link toc-highlight">4.5 Multiple columns and native batch</a></li><li><a href="#46-fallbacks" class="table-of-contents__link toc-highlight">4.6 Fallbacks</a></li></ul></li><li><a href="#5-caching" class="table-of-contents__link toc-highlight">5. Caching</a><ul><li><a href="#51-l1-process-memory" class="table-of-contents__link toc-highlight">5.1 L1: process memory</a></li><li><a href="#52-l1-budget" class="table-of-contents__link toc-highlight">5.2 L1 budget</a></li><li><a href="#53-l2-shared-diskcache" class="table-of-contents__link toc-highlight">5.3 L2: shared DiskCache</a></li><li><a href="#54-l2-optional-index-segment-cache" class="table-of-contents__link toc-highlight">5.4 L2: optional index segment cache</a></li><li><a href="#55-l3-object-store-and-the-read-through-bypass" class="table-of-contents__link toc-highlight">5.5 L3 object store and the read-through bypass</a></li><li><a href="#56-lifetime-and-invalidation" class="table-of-contents__link toc-highlight">5.6 Lifetime and invalidation</a></li></ul></li><li><a href="#6-concurrency-consistency-and-garbage-collection" class="table-of-contents__link toc-highlight">6. Concurrency, consistency and garbage collection</a></li><li><a href="#7-design-trade-offs" class="table-of-contents__link toc-highlight">7. Design trade-offs</a></li><li><a href="#next" class="table-of-contents__link toc-highlight">Next</a></li></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Docs</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/get-started/quickstart-postgres">Getting Started</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/engine/overview">Docs</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/connectors/spark/cdc-streaming">Tutorials</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Community</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://discord.gg/WJrHKq4BPf" target="_blank" rel="noopener noreferrer" class="footer__link-item">Discord<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://twitter.com/lakesoul" target="_blank" rel="noopener noreferrer" class="footer__link-item">Twitter<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://lists.lfaidata.foundation/g/lakesoul-announce" target="_blank" rel="noopener noreferrer" class="footer__link-item">LakeSoul Announce<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://lists.lfaidata.foundation/g/lakesoul-technical-discuss" target="_blank" rel="noopener noreferrer" class="footer__link-item">LakeSoul Technical-Discuss<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://lists.lfaidata.foundation/g/lakesoul-tsc" target="_blank" rel="noopener noreferrer" class="footer__link-item">LakeSoul TSC<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">More</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/blog">Blog</a></li><li class="footer__item"><a href="https://github.com/lakesoul-io/lakesoul" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://github.com/lakesoul-io/LakeSoul/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer" class="footer__link-item">Roadmap<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div></div><div class="footer__bottom text--center"><div class="footer__copyright"><div class="customCopyright">Copyright ©  2026  LakeSoul The Linux Foundation®. All rights reserved. The Linux Foundation has registered trademarks and uses trademarks. <br> For a list of trademarks of The Linux Foundation, please see our <a href="https://www.linuxfoundation.org/legal/trademark-usage" target="_blank">Trademark Usage</a> page. Linux is a registered trademark of Linus Torvalds. <a href="https://www.linuxfoundation.org/legal/privacy-policy" target="_blank">Privacy Policy</a> and <a href="https://www.linuxfoundation.org/legal/terms" target="_blank">Terms of Use</a></div></div></div></div></footer></div>
+</body>
+</html>
