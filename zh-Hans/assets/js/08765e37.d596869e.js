@@ -1,1 +1,0 @@
-"use strict";(globalThis.webpackChunklakesoul_website=globalThis.webpackChunklakesoul_website||[]).push([[6016],{263:e=>{e.exports=JSON.parse('{"metadata":{"permalink":"/zh-Hans/blog","page":1,"postsPerPage":10,"totalPages":1,"totalCount":6,"blogDescription":"LakeSoul \u535a\u5ba2","blogTitle":"\u535a\u5ba2"}}')}}]);

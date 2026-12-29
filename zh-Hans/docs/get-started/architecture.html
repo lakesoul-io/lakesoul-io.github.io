@@ -5,8 +5,8 @@
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">架构 | LakeSoul</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://lakesoul-io.github.io/zh-Hans/img/LakeSoul_Horizontal_White.png"><meta data-rh="true" name="twitter:image" content="https://lakesoul-io.github.io/zh-Hans/img/LakeSoul_Horizontal_White.png"><meta data-rh="true" property="og:url" content="https://lakesoul-io.github.io/zh-Hans/docs/get-started/architecture"><meta data-rh="true" property="og:locale" content="zh_Hans"><meta data-rh="true" property="og:locale:alternate" content="en"><meta data-rh="true" name="docusaurus_locale" content="zh-Hans"><meta data-rh="true" name="docsearch:language" content="zh-Hans"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="架构 | LakeSoul"><meta data-rh="true" name="description" content="&lt;!--"><meta data-rh="true" property="og:description" content="&lt;!--"><link data-rh="true" rel="icon" href="/zh-Hans/img/favicon.ico"><link data-rh="true" rel="canonical" href="https://lakesoul-io.github.io/zh-Hans/docs/get-started/architecture"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/docs/get-started/architecture" hreflang="en"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/zh-Hans/docs/get-started/architecture" hreflang="zh-Hans"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/docs/get-started/architecture" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"架构","item":"https://lakesoul-io.github.io/zh-Hans/docs/get-started/architecture"}]}</script><link rel="alternate" type="application/rss+xml" href="/zh-Hans/blog/rss.xml" title="LakeSoul RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/zh-Hans/blog/atom.xml" title="LakeSoul Atom Feed"><link rel="stylesheet" href="/zh-Hans/assets/css/styles.ca78febc.css">
-<script src="/zh-Hans/assets/js/runtime~main.dff330fa.js" defer="defer"></script>
-<script src="/zh-Hans/assets/js/main.c0bab526.js" defer="defer"></script>
+<script src="/zh-Hans/assets/js/runtime~main.761d1545.js" defer="defer"></script>
+<script src="/zh-Hans/assets/js/main.8b6d21db.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -21,13 +21,13 @@
 <p>“PostgreSQL” 会出现在两个不同的位置：</p>
 <ol>
 <li class=""><strong>元数据存储。</strong> LakeSoul 用 PostgreSQL 存 catalog 和提交记录。它是基础设施，用户不直接连它查表。</li>
-<li class=""><strong>PostgreSQL 端点。</strong> <code>postgres-lakesoul</code> 实现 PostgreSQL wire protocol。它是 LakeSoul 引擎，不是元数据库。</li>
+<li class=""><strong>PostgreSQL 端点。</strong> <code>lakesoul pg_endpoint</code> 实现 PostgreSQL wire protocol。它是 LakeSoul 引擎，不是元数据库。</li>
 </ol>
 <p>本地环境把两者放在不同端口：元数据用 <code>5432</code>，端点用 <code>5433</code>。</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="计算与存储">计算与存储<a href="#计算与存储" class="hash-link" aria-label="计算与存储的直接链接" title="计算与存储的直接链接" translate="no">​</a></h2>
 <ul>
 <li class=""><strong>存储是你的。</strong> 表数据在你的 bucket 里，保持开放格式；提交元数据在 PostgreSQL。</li>
-<li class=""><strong>计算无状态。</strong> <code>postgres-lakesoul</code> 进程可以重启或替换，不需要搬数据。配置分布式 worker 后，查询会跨 worker 计划，同一批表扩展到 PB 级集群。</li>
+<li class=""><strong>计算无状态。</strong> <code>lakesoul pg_endpoint</code> 进程可以重启或替换，不需要搬数据。配置分布式 worker 后，查询会跨 worker 计划，同一批表扩展到 PB 级集群。</li>
 <li class=""><strong>同一份快照。</strong> PostgreSQL 端点、Python SDK 和连接器读取同一个已提交快照。检索和 AI 没有第二份数据。</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="下一步">下一步<a href="#下一步" class="hash-link" aria-label="下一步的直接链接" title="下一步的直接链接" translate="no">​</a></h2>

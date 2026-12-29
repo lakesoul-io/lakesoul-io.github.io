@@ -5,8 +5,8 @@
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Concepts | LakeSoul</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://lakesoul-io.github.io/img/LakeSoul_Horizontal_White.png"><meta data-rh="true" name="twitter:image" content="https://lakesoul-io.github.io/img/LakeSoul_Horizontal_White.png"><meta data-rh="true" property="og:url" content="https://lakesoul-io.github.io/docs/get-started/concepts"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" property="og:locale:alternate" content="zh_Hans"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Concepts | LakeSoul"><meta data-rh="true" name="description" content="&lt;!--"><meta data-rh="true" property="og:description" content="&lt;!--"><link data-rh="true" rel="icon" href="/img/favicon.ico"><link data-rh="true" rel="canonical" href="https://lakesoul-io.github.io/docs/get-started/concepts"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/docs/get-started/concepts" hreflang="en"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/zh-Hans/docs/get-started/concepts" hreflang="zh-Hans"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/docs/get-started/concepts" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Concepts","item":"https://lakesoul-io.github.io/docs/get-started/concepts"}]}</script><link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="LakeSoul RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/blog/atom.xml" title="LakeSoul Atom Feed"><link rel="stylesheet" href="/assets/css/styles.ca78febc.css">
-<script src="/assets/js/runtime~main.8a1d6985.js" defer="defer"></script>
-<script src="/assets/js/main.34448a39.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.709ea770.js" defer="defer"></script>
+<script src="/assets/js/main.6c58082a.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -51,7 +51,7 @@ writes only the changed rows.</p>
 <ol>
 <li class="">The <strong>metadata store</strong> holds the catalog and commit records. It is
 infrastructure; users do not query tables through it.</li>
-<li class="">The <strong>PostgreSQL endpoint</strong> (<code>postgres-lakesoul</code>) implements the PostgreSQL
+<li class="">The <strong>PostgreSQL endpoint</strong> (<code>lakesoul pg_endpoint</code>) implements the PostgreSQL
 wire protocol and executes SQL in the engine.</li>
 </ol>
 <p>Keep them on separate ports in local setups.</p>

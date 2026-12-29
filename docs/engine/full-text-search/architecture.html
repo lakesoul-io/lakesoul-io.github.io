@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="docs-wrapper plugin-docs plugin-id-default docs-version-current docs-doc-page docs-doc-id-engine/full-text-search/architecture" data-has-hydrated="false">
+<head>
+<meta charset="UTF-8">
+<meta name="generator" content="Docusaurus v3.10.2">
+<title data-rh="true">Full-text search architecture and cache | LakeSoul</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://lakesoul-io.github.io/img/LakeSoul_Horizontal_White.png"><meta data-rh="true" name="twitter:image" content="https://lakesoul-io.github.io/img/LakeSoul_Horizontal_White.png"><meta data-rh="true" property="og:url" content="https://lakesoul-io.github.io/docs/engine/full-text-search/architecture"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" property="og:locale:alternate" content="zh_Hans"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Full-text search architecture and cache | LakeSoul"><meta data-rh="true" name="description" content="&lt;!--"><meta data-rh="true" property="og:description" content="&lt;!--"><link data-rh="true" rel="icon" href="/img/favicon.ico"><link data-rh="true" rel="canonical" href="https://lakesoul-io.github.io/docs/engine/full-text-search/architecture"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/docs/engine/full-text-search/architecture" hreflang="en"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/zh-Hans/docs/engine/full-text-search/architecture" hreflang="zh-Hans"><link data-rh="true" rel="alternate" href="https://lakesoul-io.github.io/docs/engine/full-text-search/architecture" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Architecture and cache","item":"https://lakesoul-io.github.io/docs/engine/full-text-search/architecture"}]}</script><link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="LakeSoul RSS Feed">
+<link rel="alternate" type="application/atom+xml" href="/blog/atom.xml" title="LakeSoul Atom Feed"><link rel="stylesheet" href="/assets/css/styles.ca78febc.css">
+<script src="/assets/js/runtime~main.709ea770.js" defer="defer"></script>
+<script src="/assets/js/main.6c58082a.js" defer="defer"></script>
+</head>
+<body>
+<svg style="display: none;"><defs>
+<symbol id="theme-svg-external-link" viewBox="0 0 24 24"><path fill="currentColor" d="M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z"/></symbol>
+</defs></svg>
+<script>document.documentElement.setAttribute("data-theme","light"),document.documentElement.setAttribute("data-theme-choice","light"),function(){try{const c=new URLSearchParams(window.location.search).entries();for(var[t,e]of c)if(t.startsWith("docusaurus-data-")){var a=t.replace("docusaurus-data-","data-");document.documentElement.setAttribute(a,e)}}catch(t){}}()</script><div id="__docusaurus"><div role="region" aria-label="Skip to main content"><a class="skipToContent_fXgn" href="#__docusaurus_skipToContent_fallback">Skip to main content</a></div><nav aria-label="Main" class="theme-layout-navbar navbar navbar--fixed-top"><div class="navbar__inner"><div class="theme-layout-navbar-left navbar__items"><button aria-label="Toggle navigation bar" aria-expanded="false" class="navbar__toggle clean-btn" type="button"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"></path></svg></button><a class="navbar__brand" href="/"><div class="navbar__logo"><img src="/img/logo.svg" alt="LakeSoul Logo" class="themedComponent_mlkZ themedComponent--light_NVdE"><img src="/img/logo.svg" alt="LakeSoul Logo" class="themedComponent_mlkZ themedComponent--dark_xIcU"></div><b class="navbar__title text--truncate">LakeSoul</b></a><a aria-current="page" class="navbar__item navbar__link navbar__link--active" href="/docs/get-started/what-is-lakesoul">Docs</a><a class="navbar__item navbar__link" href="/blog">Blog</a></div><div class="theme-layout-navbar-right navbar__items navbar__items--right"><div class="navbar__item dropdown dropdown--hoverable dropdown--right"><a href="#" aria-haspopup="true" aria-expanded="false" role="button" class="navbar__link"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" class="iconLanguage_nlXk"><path fill="currentColor" d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"></path></svg>English</a><ul class="dropdown__menu"><li><a href="/docs/engine/full-text-search/architecture" target="_self" rel="noopener noreferrer" class="dropdown__link dropdown__link--active" lang="en">English</a></li><li><a href="/zh-Hans/docs/engine/full-text-search/architecture" target="_self" rel="noopener noreferrer" class="dropdown__link" lang="zh-Hans">简体中文</a></li></ul></div><a href="https://github.com/lakesoul-io/LakeSoul" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a><div class="navbarSearchContainer_Bca1"></div></div></div><div role="presentation" class="navbar-sidebar__backdrop"></div></nav><div id="__docusaurus_skipToContent_fallback" class="theme-layout-main main-wrapper mainWrapper_z2l0"><div class="docsWrapper_hBAB"><button aria-label="Scroll back to top" class="clean-btn theme-back-to-top-button backToTopButton_sjWU" type="button"></button><div class="docRoot_UBD9"><aside class="theme-doc-sidebar-container docSidebarContainer_YfHR"><div class="sidebarViewport_aRkj"><div class="sidebar_njMd"><nav aria-label="Docs sidebar" class="menu thin-scrollbar menu_SIkG"><ul class="theme-doc-sidebar-menu menu__list"><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/get-started/what-is-lakesoul"><span class="categoryLinkLabel_W154">Get Started</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret menu__link--active" role="button" aria-expanded="true" href="/docs/engine/overview"><span class="categoryLinkLabel_W154">Engine</span></a></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/overview"><span class="linkLabel_WmDU">Overview</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/architecture"><span class="linkLabel_WmDU">Architecture &amp; format</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" tabindex="0" href="/docs/engine/postgres/overview"><span class="categoryLinkLabel_W154">PostgreSQL</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" tabindex="0" href="/docs/engine/incremental-sql/overview"><span class="categoryLinkLabel_W154">Incremental SQL</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" tabindex="0" href="/docs/engine/vector-search/quickstart"><span class="categoryLinkLabel_W154">Vector Search</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret menu__link--active" role="button" aria-expanded="true" tabindex="0" href="/docs/engine/full-text-search/overview"><span class="categoryLinkLabel_W154">Full-Text Search</span></a></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/full-text-search/overview"><span class="linkLabel_WmDU">Overview</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/full-text-search/quickstart"><span class="linkLabel_WmDU">Quickstart</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/full-text-search/api"><span class="linkLabel_WmDU">API reference</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link menu__link--active" aria-current="page" tabindex="0" href="/docs/engine/full-text-search/architecture"><span class="linkLabel_WmDU">Architecture and cache</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/full-text-search/configuration"><span class="linkLabel_WmDU">Configuration</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/full-text-search/sql-reference"><span class="linkLabel_WmDU">Text SQL reference</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/full-text-search/index-management"><span class="linkLabel_WmDU">Text index management</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/engine/full-text-search/benchmarks"><span class="linkLabel_WmDU">Text Index Benchmark</span></a></li></ul></li></ul></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/python/overview"><span class="categoryLinkLabel_W154">Python SDK</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/connectors/overview"><span class="categoryLinkLabel_W154">Connectors</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/operations/metadata-postgres"><span class="categoryLinkLabel_W154">Operations</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/development/environment"><span class="categoryLinkLabel_W154">Development</span></a></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="false" href="/docs/reference/compatibility"><span class="categoryLinkLabel_W154">Reference</span></a></div></li></ul></nav></div></div></aside><main class="docMainContainer_TBSr"><div class="container padding-top--md padding-bottom--lg"><div class="row"><div class="col docItemCol_VOVn"><div class="docItemContainer_Djhp"><article><nav class="theme-doc-breadcrumbs breadcrumbsContainer_Z_bl" aria-label="Breadcrumbs"><ul class="breadcrumbs"><li class="breadcrumbs__item"><a aria-label="Home page" class="breadcrumbs__link" href="/"><svg viewBox="0 0 24 24" class="breadcrumbHomeIcon_YNFT"><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" fill="currentColor"></path></svg></a></li><li class="breadcrumbs__item"><span class="breadcrumbs__link">Engine</span></li><li class="breadcrumbs__item"><span class="breadcrumbs__link">Full-Text Search</span></li><li class="breadcrumbs__item breadcrumbs__item--active"><span class="breadcrumbs__link">Architecture and cache</span></li></ul></nav><div class="tocCollapsible_ETCw theme-doc-toc-mobile tocMobile_ITEo"><button type="button" class="clean-btn tocCollapsibleButton_TO0P">On this page</button></div><div class="theme-doc-markdown markdown"><header><h1>Full-text search architecture and cache</h1></header>
+<p>This page explains LakeSoul full-text search for users and integrators: layers,
+split layout, build/search flows, exact verification, upsert/compaction, and
+in-process/local caches. See <a class="" href="/docs/engine/full-text-search/api">API reference</a> for interfaces,
+<a class="" href="/docs/engine/full-text-search/configuration">Configuration</a> for parameters, and <a class="" href="/docs/engine/full-text-search/quickstart">Quickstart</a>
+for the short path.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-layers">1. Layers<a href="#1-layers" class="hash-link" aria-label="Direct link to 1. Layers" title="Direct link to 1. Layers" translate="no">​</a></h2>
+<p>Full-text search is not a separate service; it is a <strong>secondary index beside the
+table</strong>:</p>
+<ul>
+<li class="">Table data files (Parquet or Vortex) remain the source of truth for rows.</li>
+<li class="">Text indexes store immutable splits (<code>.split</code> objects under <code>_text_index/</code>) that
+return candidate primary keys and BM25 scores.</li>
+<li class="">Which rows and versions are visible is still determined by merge-on-read, CDC
+tombstones, snapshots, and exact verification.</li>
+</ul>
+<table><thead><tr><th>Layer</th><th>Component</th><th>Responsibility</th></tr></thead><tbody><tr><td>Access</td><td>Python SDK, scan API, Daft, DataFusion SQL, pgwire, ES gateway</td><td>Declare indexes and issue queries</td></tr><tr><td>Orchestration</td><td><code>lakesoul-datafusion</code> (<code>text_index.rs</code>, planner, UDF, <code>LakeSoulTextSearchExec</code>)</td><td>Auto build/rebuild, pushdown, candidate budget, exact verification</td></tr><tr><td>IO/cache</td><td><code>lakesoul-io/src/text/</code>, <code>index/cache.rs</code>, <code>index/gc.rs</code></td><td>Shard build, split open/cache, candidate filtering, verify stream</td></tr><tr><td>Engine</td><td><code>lakesoul-text</code></td><td>Tantivy index, BM25 top-k, split I/O, exact matching</td></tr><tr><td>Storage/control</td><td>Object storage, PostgreSQL</td><td>Data files and <code>.split</code> objects; <code>index_shard</code>/<code>index_commit</code> metadata</td></tr></tbody></table>
+<p><code>lakesoul-text</code> deliberately does not depend on <code>lakesoul-io</code> or metadata: it
+accepts <code>(u64 key, text)</code> rows, produces a self-contained split, and can open and
+query it standalone.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-data-model-and-object-layout">2. Data model and object layout<a href="#2-data-model-and-object-layout" class="hash-link" aria-label="Direct link to 2. Data model and object layout" title="Direct link to 2. Data model and object layout" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="21-tables-shards-splits">2.1 Tables, shards, splits<a href="#21-tables-shards-splits" class="hash-link" aria-label="Direct link to 2.1 Tables, shards, splits" title="Direct link to 2.1 Tables, shards, splits" translate="no">​</a></h3>
+<p>Each indexed text column is sharded by <strong><code>(partition_desc, hash_bucket_id)</code></strong>:</p>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">documents/_text_index/body/</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">├── -5/0/1234abcd....split        # unpartitioned table, shard 0</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">├── -5/1/5678efgh....split</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">├── range=2024-01-01/0/....</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">└── ...</span><br></div></code></pre></div></div>
+<ul>
+<li class="">Unpartitioned tables use <code>-5</code>; each partition of a partitioned table is a
+separate shard and does not share split-level statistics (ordinary queries
+merge query-wide live statistics on mutation-backed shards).</li>
+<li class=""><code>bucket_id</code> comes from the data-file name and is controlled by the table&#x27;s
+<code>hash_bucket_num</code> (default 4 when created with a primary key through the
+Python SDK; lower layers fall back to 1 when absent).</li>
+<li class="">A split is an immutable Tantivy index packaged into <strong>one object</strong>
+<code>{split_id}.split</code>. A shard may have one base split and multiple delta splits.</li>
+<li class="">A split records the <code>data_files</code> it covers; new data files are not represented
+in index candidates until a split covers them (queries still read their rows).</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="22-catalog-commits">2.2 Catalog commits<a href="#22-catalog-commits" class="hash-link" aria-label="Direct link to 2.2 Catalog commits" title="Direct link to 2.2 Catalog commits" translate="no">​</a></h3>
+<p>Text and vector indexes share the PostgreSQL index ledger (<code>index_shard</code>,
+<code>index_commit</code>, and related tables):</p>
+<ul>
+<li class=""><code>index_shard</code> identifies a shard (<code>kind=&#x27;text&#x27;</code>, <code>index_prefix</code>).</li>
+<li class=""><code>index_commit</code> stores each generation&#x27;s <code>version</code>, <code>header</code> (including
+<code>TextIndexConfig</code>), and accumulated <code>segments</code> list.</li>
+<li class=""><strong>Delta</strong> appends a new split to the same generation&#x27;s list.</li>
+<li class=""><strong>Rebuild</strong> creates a new generation; the old commit is retained until GC grace
+expires.</li>
+<li class="">The upper layer commits only after the split object has uploaded successfully;
+a failed build/upload publishes no commit.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="23-split-bundle-format">2.3 Split bundle format<a href="#23-split-bundle-format" class="hash-link" aria-label="Direct link to 2.3 Split bundle format" title="Direct link to 2.3 Split bundle format" translate="no">​</a></h3>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">LSTX | format_version | Tantivy files... | footer JSON | footer_len (u32 LE)</span><br></div></code></pre></div></div>
+<ul>
+<li class="">Header: <code>LSTX</code> magic and format version.</li>
+<li class="">Payload: <code>meta.json</code> and segment files (terms, postings, fast fields, field
+norms, etc.).</li>
+<li class="">Footer: <code>num_docs</code> and <code>{name, offset, len, crc32}</code> per file.</li>
+<li class="">On read, magic, version, size, and every file CRC are checked before the files
+are materialized to local cache and opened.</li>
+</ul>
+<p>Fixed split schema:</p>
+<table><thead><tr><th>Field</th><th>Type</th><th>Options</th><th>Purpose</th></tr></thead><tbody><tr><td><code>__lakesoul_pk</code></td><td><code>u64</code></td><td><code>INDEXED | FAST</code></td><td>Map doc addresses back to table keys and support upsert deletes</td></tr><tr><td><code>text</code></td><td>text</td><td>indexed; optional positions/stored</td><td>BM25 searched field</td></tr></tbody></table>
+<p>The tokenizer is not persisted in Tantivy segment metadata: both build and open
+register it from <code>TextIndexConfig</code> (<code>jieba</code>, <code>default</code>, <code>en_stem</code>, <code>whitespace</code>,
+<code>raw</code>). Builds merge into one segment by default to avoid per-segment query
+overhead; multi-segment splits remain valid objects.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-build-flow">3. Build flow<a href="#3-build-flow" class="hash-link" aria-label="Direct link to 3. Build flow" title="Direct link to 3. Build flow" translate="no">​</a></h2>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">Data commit (write_arrow / write_daft / SQL INSERT / CDC)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  │</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  └─ write path commits data files only (no index build, no index compaction)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">       │</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">       └─ unified maintenance worker (lakesoul index_maintenance) or explicit build</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            ├─ group pending/active files by (partition, bucket, column)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            ├─ decide delta vs full rebuild:</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    ├─ analyzer/header change, invalid CDC proof, damaged/missing chain, or non-CDC legacy base → rebuild</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    ├─ auto and delta/base or stale-key/live ratio exceeds max_delta_ratio → rebuild</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    └─ otherwise append delta (non-CDC) or cdc_delta + mutation chain (CDC)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            ├─ TextShardIndexBuilder (lakesoul-io)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    ├─ full/non-CDC: merge-on-read current rows; CDC full: CDC-aware reader filters tombstones</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    ├─ CDC delta: read raw delta events; tombstones produce no documents but all touched keys enter the mutation chain</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    ├─ strictly increasing unique keys? → TextSplitWriter::StrictlyIncreasing</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    │    otherwise fall back to TextSplitMode::Upsert (delete-before-add)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    ├─ local Tantivy build → force one segment (default)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            │    └─ streaming LSTX bundle → generic object_store multipart upload</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            ├─ IndexCatalog commit (Delta or Rebuild) + mutation chain when applicable</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">            └─ GC sweep / best-effort GC after a successful commit, subject to config</span><br></div></code></pre></div></div>
+<p>Key points:</p>
+<ul>
+<li class=""><strong>Build input is merge-on-read output for full and non-CDC builds</strong>, while CDC
+incremental builds read the raw delta events: tombstones produce no documents
+but every touched primary key (including empty text) enters the mutation
+chain. A CDC full build uses the CDC-aware reader (delete tombstones filtered)
+and records <code>cdc_visibility_complete = true</code>, the exact <code>cdc_change_column</code>,
+and one <code>data_files</code> list covering the active snapshot; a CDC incremental build
+(<code>base + cdc_delta</code>) records <code>cdc_delta = true</code> (mutually exclusive with
+<code>cdc_visibility_complete</code>) and relies on the commit&#x27;s mutation chain at query
+time. Rebuilds with no indexable documents publish covered empty splits (full
+snapshots carry the proof; empty <code>cdc_delta</code> splits keep coverage through the
+chain and files).</li>
+<li class=""><strong>Strictly increasing fast path.</strong> If keys are strictly increasing and unique,
+the new split cannot be superseded by an earlier row in the same input, so the
+builder skips per-document <code>delete_term</code>. If order or uniqueness cannot be
+proven, it drops the temporary index and falls back to the full upsert path
+(last occurrence wins within the input).</li>
+<li class=""><strong>Streaming.</strong> The builder reads Arrow batches from <code>stream_shard_batches</code>,
+extracts <code>(pk, text)</code> per batch, and writes to Tantivy without collecting the
+whole shard&#x27;s RecordBatches and strings.</li>
+<li class=""><strong>Streaming packaging.</strong> LSTX files are read sequentially, CRC&#x27;d while
+streaming, and written via <code>object_store</code> multipart in fixed-size chunks; two
+full copies of the index never need to stay in memory.</li>
+<li class=""><strong>Rebuild scope.</strong> Full rebuilds read all active files of the shard and occur
+when a shard is new/unreadable, analyzer/header mismatches, the CDC base proof
+is invalid or the mutation chain is damaged/missing, a non-CDC
+overlapping/legacy base is repaired in <code>auto</code> mode, <code>auto</code> compaction triggers
+(delta/base or stale-key/live ratio), or an explicit rebuild is requested.
+<code>rebuild_mode=none</code> disables automatic compaction only; analyzer, chain and
+CDC-proof failures still trigger repair rebuilds. Explicit CDC builds always
+rebuild from all active files. Automatic maintenance touches only the affected
+<code>(partition, bucket)</code> shards; parallel per-shard builds use a bounded dynamic
+job count (two jobs for up to four shards, three for more; capped at the shard
+count; a single shard is serial) and isolate per-shard CAS/panic failures,
+reporting them together. Legacy/invalid CDC spans and splits with another
+change column fall back to verified reads until rebuilt.</li>
+<li class=""><strong>Failure handling.</strong> Index builds run in the maintenance worker (or an
+explicit build), never in the data write path; a build or index-commit failure
+does not delete committed data files and leaves the previous index readable,
+while the worker retries with backoff. Worker CDC maintenance attempts every
+remaining touched partition and configured text column, then reports all
+failures together; a failed shard keeps its older split and stays on exact
+verification until a later rebuild succeeds.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="4-search-flow">4. Search flow<a href="#4-search-flow" class="hash-link" aria-label="Direct link to 4. Search flow" title="Direct link to 4. Search flow" translate="no">​</a></h2>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">SQL / scan / Daft</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  │</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  ├─ parse text_index_columns and the current catalog commit</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  ├─ read or load splits (SplitCache → local files → Tantivy Index)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  ├─ PreparedTextIndex: cached searcher snapshot + PK column per segment</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  ├─ per split: analyze query → TopDocs (BM25) → materialize primary keys</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  ├─ merge candidates by primary key (keep highest score)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  ├─ inject a primary-key candidate filter</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  ├─ coverage fast path (clean cover, mutation-backed chain, or SQL pending-tail prefix; matching analyzer, query-wide live stats; PK/score-only or mappable SQL wide projections) → return/filter candidates and scores</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  └─ otherwise read current rows (merge-on-read / CDC) → exact verification → return real matches</span><br></div></code></pre></div></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="41-entry-points">4.1 Entry points<a href="#41-entry-points" class="hash-link" aria-label="Direct link to 4.1 Entry points" title="Direct link to 4.1 Entry points" translate="no">​</a></h3>
+<ul>
+<li class=""><strong>Scan API</strong>: by default a low-level candidate interface: each bucket&#x27;s reader
+takes <code>text_search_top_k</code> candidates (roughly <code>top_k × shards</code> rows maximum),
+with no global order. With <code>text_search_order_by=true</code> + <code>text_search_limit=k</code>,
+the Python layer collects candidates with the <code>max(10 × k, 100)</code> per-bucket
+budget, uses query-wide live BM25 statistics when each participating bucket has
+a single text shard (otherwise native defaults), and sorts/truncates by BM25
+descending (ties by primary key ascending), matching DataFusion SQL <code>LIMIT k</code>;
+with <code>text_search_scores=true</code> it also returns <code>__lakesoul_text_score</code>.
+Index-only applies to PK/score narrow projections over resolved shards;
+pending-tail and wide top-k materialization are SQL-only.</li>
+<li class=""><strong>Daft <code>text_search</code></strong>: over-fetches <code>max(top_k × 3, 16)</code> per bucket, verifies
+candidates, sorts globally by score in Daft, and truncates to <code>top_k</code>. Ordinary
+queries use query-wide live statistics when each bucket has a single text
+shard (otherwise native defaults); Daft does not use SQL index-only/pending-tail
+fast paths.</li>
+<li class=""><strong>SQL</strong>: <code>text_match</code> + finite <code>LIMIT</code> pushes down to
+<code>LakeSoulTextSearchExec</code>; each bucket&#x27;s default candidate budget is
+<code>max(10 × LIMIT, 100)</code>. SQL can use index-only for narrow PK/score projections,
+index ranking + top-k materialization for mappable wide projections, mutation
+chains to filter stale candidates before top-k, and pending-tail hybrid
+execution for uncovered files. <code>ORDER BY text_score(...) DESC</code> orders by score;
+<code>text_score</code> is projectable. See <a class="" href="/docs/engine/full-text-search/sql-reference">SQL reference</a>.</li>
+<li class=""><strong>ES-compatible gateway</strong>: reuses the text index and verification through an
+Elasticsearch-style <code>_search</code>, uses live BM25 statistics for candidate
+retrieval and corpus-wide rescoring, and scans uncovered tail files itself;
+see <a class="" href="/docs/connectors/elasticsearch-gateway">gateway docs</a>.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="42-exact-verification">4.2 Exact verification<a href="#42-exact-verification" class="hash-link" aria-label="Direct link to 4.2 Exact verification" title="Direct link to 4.2 Exact verification" translate="no">​</a></h3>
+<p>The index returns <strong>possible</strong> matches whose indexed text may be stale:</p>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">candidate primary keys → current rows (merge-on-read + CDC tombstone filtering)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">                       → matching_scores(config, rows, query)</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">                            rebuild tiny in-memory Tantivy over current text with same tokenizer</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">                       → drop non-matching/deleted rows, keep current BM25 scores</span><br></div></code></pre></div></div>
+<p>For a <strong>coverage-proof</strong> query, the reader or SQL executor can skip full row reads:</p>
+<ul>
+<li class=""><strong>Clean cover:</strong> one split covering every active file (a CDC single split must
+be a <code>cdc_visibility_complete</code> snapshot for the current change column), or
+non-CDC multi-split chains that are all clean and whose union covers the active
+files.</li>
+<li class=""><strong>Mutation-backed cover:</strong> the commit carries a valid mutation chain
+(<code>mutation_head</code> + <code>mutation_records</code> + <code>text_mutation_incremental_ready</code>),
+covering CDC <code>base + cdc_delta</code> or non-CDC overlapping upserts. Collectors
+filter stale documents through the chain before top-k; CDC also requires
+<code>text_index_cdc_proof_ready</code>, and a covered empty snapshot is valid.</li>
+<li class=""><strong>Pending-tail (SQL ordered plain queries):</strong> when uncovered active files
+exist, the covered prefix uses the index and the tail is scanned exactly;
+tail-touched keys (including CDC tombstones) are excluded from the index prefix
+before top-k, up to a limit; beyond that or without a valid proof, the query
+falls back to exact scan.</li>
+</ul>
+<p>In SQL, narrow PK/score projections use index-only; wide projections that map to
+data columns (including <code>text_score(...)</code>) use index ranking plus top-k
+materialization. Python ordered scans use index-only only for PK/score narrow
+projections over resolved index shards; payload projections, Daft candidate
+paths, SQL partitioned scans, non-<code>text_score</code> ordering, residual predicates,
+<code>LIMIT+OFFSET &gt; 10,000</code>, legacy overlapping chains without mutation proof,
+mismatched CDC/time-travel proofs, and filter-only pending buckets fall back to
+verified reads. A covered empty split is still a valid proof and returns no hits.
+Tie truncation in the SQL fast path is not guaranteed to match full exact
+sorting, while sets, tie-aware/recall metrics and nDCG are preserved.</p>
+<p>Consequences:</p>
+<ul>
+<li class="">Rows updated to text that no longer matches, empty text, or deleted rows are
+not returned.</li>
+<li class="">Exactness refers to the <strong>match predicate on candidates</strong>. If a shard has not
+been compacted for a long time, stale index entries can consume top-k/candidate
+budget and keep genuinely matching new rows out of the candidate set. Rebuild
+after substantial updates.</li>
+<li class="">Verification adds CPU cost per candidate batch; SQL can disable duplicated I/O
+verification when the upper <code>text_match</code> predicate already verifies, but score
+requests still enable verification.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="43-hot-query-path">4.3 Hot query path<a href="#43-hot-query-path" class="hash-link" aria-label="Direct link to 4.3 Hot query path" title="Direct link to 4.3 Hot query path" translate="no">​</a></h3>
+<p>The old implementation called <code>fast_fields().u64(PK_FIELD)</code> <strong>for every top-k
+hit</strong>. On 8.84M documents this cost about 0.51–0.53 ms per hit and dominated
+large-set p50 latency. Today:</p>
+<ul>
+<li class=""><code>PreparedTextIndex</code> fixes an <code>IndexReader</code>/<code>Searcher</code> snapshot at open and
+caches a <code>Column&lt;u64&gt;</code> per segment.</li>
+<li class="">The hit loop only reads the primary key by <code>DocId</code>.</li>
+<li class="">The production <code>CachedTextShard</code> stores prepared splits.</li>
+<li class="">The <code>search_index</code> compatibility entry opens the columns once per query.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="5-caching">5. Caching<a href="#5-caching" class="hash-link" aria-label="Direct link to 5. Caching" title="Direct link to 5. Caching" translate="no">​</a></h2>
+<p>There are two layers: an <strong>in-process shard cache</strong> and a <strong>local split-file
+cache</strong>; object storage remains the source of truth.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="51-in-process-shard-cache">5.1 In-process shard cache<a href="#51-in-process-shard-cache" class="hash-link" aria-label="Direct link to 5.1 In-process shard cache" title="Direct link to 5.1 In-process shard cache" translate="no">​</a></h3>
+<ul>
+<li class="">Implementation: <code>lakesoul-io/src/index/cache.rs</code> (Moka LRU with byte budget).</li>
+<li class="">Key: <code>(kind, store identity, index_prefix)</code>; value records the resolved
+<code>commit_id</code>.</li>
+<li class="">Value: <code>CachedTextShard { commit_id, indexes, prepared, bytes }</code>; queries for
+the same commit reuse open Tantivy indexes and prepared readers/PK columns.</li>
+<li class="">Invalidation: resolving a new commit (delta/rebuild) stops hitting the old
+entry; new queries load the new splits.</li>
+<li class="">Capacity: uses the unified adaptive index cache budget. <code>LAKESOUL_CACHE=0</code>
+disables the in-process index cache (and unified disk cache tiers); unset keeps
+the default budget enabled.</li>
+<li class="">Observe <code>lakesoul_index_cache_hits_total</code>, <code>_misses_total</code>, and
+<code>_evictions_total</code>.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="52-local-split-file-cache-splitcache">5.2 Local split-file cache (<code>SplitCache</code>)<a href="#52-local-split-file-cache-splitcache" class="hash-link" aria-label="Direct link to 52-local-split-file-cache-splitcache" title="Direct link to 52-local-split-file-cache-splitcache" translate="no">​</a></h3>
+<ul>
+<li class="">Path: <code>{root}/{sanitized_index_prefix}/{split_id}/</code>.</li>
+<li class="">Default root: <code>LAKESOUL_TEXT_SPLIT_CACHE_DIR</code>, otherwise
+<code>lakesoul_text_split_cache</code> under the system temp directory.</li>
+<li class="">First open: read <code>{split_id}.split</code> from object storage, verify file size,
+header, footer, and every file CRC, unpack to a staging directory, and
+atomically rename into place.</li>
+<li class="">Later opens: if <code>meta.json</code> exists, reuse the materialized directory with
+<code>Index::open_in_dir</code> (mmap-backed).</li>
+<li class="">Each new split has a random <code>split_id</code>; updates never overwrite old cache
+directories. Reclaim old directories according to your deployment policy.</li>
+</ul>
+<p>The open cost is download + unpack + verify + Tantivy open. Query-time access
+does not hit object storage unless a new <code>SplitCache::open</code> or in-process cache
+miss occurs. After a process restart, the first query re-materializes the split
+or reopens an existing local directory and must prepare its reader again.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="53-cache-leases-and-gc">5.3 Cache, leases, and GC<a href="#53-cache-leases-and-gc" class="hash-link" aria-label="Direct link to 5.3 Cache, leases, and GC" title="Direct link to 5.3 Cache, leases, and GC" translate="no">​</a></h3>
+<ul>
+<li class="">Before deleting old generations, catalog GC checks read leases and the
+<code>gc_grace_seconds</code> window so objects in active queries are not removed.</li>
+<li class="">A local <code>SplitCache</code> may retain old split files, but queries depend only on the
+current resolved catalog commit.</li>
+<li class="">After compaction (rebuild) creates a new generation, old splits remain until
+readers release their leases and the grace period expires.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="6-upsert-compaction-and-live-statistics">6. Upsert, compaction and live statistics<a href="#6-upsert-compaction-and-live-statistics" class="hash-link" aria-label="Direct link to 6. Upsert, compaction and live statistics" title="Direct link to 6. Upsert, compaction and live statistics" translate="no">​</a></h2>
+<ul>
+<li class=""><strong>Incremental maintenance:</strong> non-CDC catch-ups append delta splits; overlapping
+upserts write mutation sidecars/chains when the base proof allows it. CDC
+tables with a valid base proof append <code>cdc_delta</code> splits and a mutation chain;
+explicit CDC builds, proof/chain failures and compaction rebuild from all
+active files. <code>cdc_delta</code> and <code>cdc_visibility_complete</code> are mutually exclusive.</li>
+<li class=""><strong>Stale-row handling:</strong> mutation-chain filtering drops stale documents before
+top-k on mutation-backed covers; on fallback paths exact verification drops
+stale rows, but stale entries may consume candidate budget.</li>
+<li class=""><strong>Auto compaction</strong>: default <code>rebuild_mode=auto</code>, <code>max_delta_ratio=1.0</code>. Rebuild
+from all active files when <code>(total_docs - base_docs) / base_docs &gt; max_delta_ratio</code> (the first split of the generation is the base), or when
+stale mutation keys / live docs reach <code>max_delta_ratio</code> (<code>live_docs &gt; 0</code>).
+<code>rebuild_mode=none</code> disables automatic compaction only; analyzer,
+mutation-chain and CDC-proof failures still trigger repair rebuilds.</li>
+<li class=""><strong>Explicit rebuild</strong>: <code>build_text_index(rebuild=True)</code> /
+<code>build_table_text_index(..., rebuild=True)</code> and PostgreSQL <code>REINDEX</code> /
+<code>lakesoul_rebuild_index</code> rebuild from active files; explicit CDC builds are
+always full even with <code>rebuild=False</code>; required after changing the tokenizer.</li>
+<li class=""><strong>Parallel maintenance and GC:</strong> per-column shards build on parallel OS threads
+with a bounded dynamic job count (two for up to four shards, three for more;
+capped at the shard count; single shard serial); per-shard CAS/panic failures
+are isolated. Text GC sweeps run on <code>--once</code> and periodically in long-running
+mode; old splits are removed only after <code>gc_grace_seconds</code>, reader leases and
+<code>gc_keep_generations</code>.</li>
+<li class=""><strong>Live BM25 statistics:</strong> ordinary (non-explicit syntax) queries use live
+statistics on mutation-backed shards. SQL and multi-bucket Python/Daft queries
+merge query-wide live statistics; native ordered scans use shard-live
+statistics by default (inclusive merge for clean multi-split, local for a
+single clean split); the ES gateway uses live statistics for candidate
+retrieval and rescoring. Explicit syntax keeps per-shard local statistics.
+Multi-split candidate merging can still produce minor ordering differences
+versus post-compaction ordering.</li>
+<li class=""><strong>Strict fast path vs upsert</strong>: the fast path changes only how a new split is
+written (omitting unnecessary deletes), not cross-split visibility. Any input
+not proven strictly increasing and unique falls back to the delete-before-add
+upsert mode.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="7-consistency-and-boundaries">7. Consistency and boundaries<a href="#7-consistency-and-boundaries" class="hash-link" aria-label="Direct link to 7. Consistency and boundaries" title="Direct link to 7. Consistency and boundaries" translate="no">​</a></h2>
+<ul>
+<li class=""><strong>Upload before commit</strong>: the complete <code>.split</code> is uploaded first, then the
+catalog is committed; a failed upload publishes no catalog entry.</li>
+<li class=""><strong>Concurrency</strong>: different shards can build in parallel; concurrent commits to
+the same shard are coordinated by catalog generation/version; queries fix the
+split set from the commit they resolved.</li>
+<li class=""><strong>Cross-shard ranking</strong>: ordinary (non-explicit syntax) queries merge
+query-wide live BM25 statistics on mutation-backed shards, so cross-shard
+ranking uses current corpus statistics; explicit Tantivy syntax keeps per-split
+local statistics, and multi-split candidate merging can still produce minor
+ordering differences versus post-compaction ordering.</li>
+<li class=""><strong>Format independence</strong>: <code>.split</code> is self-contained and uses only the generic
+<code>object_store</code> interface; text indexes do not require Parquet or Vortex data or
+a particular object-store implementation such as MinIO.</li>
+<li class=""><strong>Data correctness</strong>: the index is derived data; data files, commits,
+snapshots, MOR/CDC, and time travel semantics are not changed by text indexes.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="8-performance-re-measurement">8. Performance re-measurement<a href="#8-performance-re-measurement" class="hash-link" aria-label="Direct link to 8. Performance re-measurement" title="Direct link to 8. Performance re-measurement" translate="no">​</a></h2>
+<p>The 2026-12 re-test on full BEIR corpora and real MinIO is documented in
+<a class="" href="/docs/engine/full-text-search/benchmarks#t8--2026-12-end-to-end-retest-python-scan--datafusion-sql-minio">Benchmarks T8</a>.
+It separates two measurement levels:</p>
+<ul>
+<li class=""><strong>Engine level</strong> (Rust <code>lakesoul-text</code> querying a prepared split directly):
+prepared primary-key column reuse cuts MS MARCO p50 from 55.0 ms to 5.12 ms;
+streaming build/upload cuts peak build RSS from 15.8 GiB to 5.3 GiB; a
+delete-path ablation shows per-document <code>delete_term</code> was the main source of
+the old build time and memory.</li>
+<li class=""><strong>End to end (index-only fast path, after the query fixes)</strong> (Python SDK
+write + <code>build_text_index</code>, then Python ordered scan or DataFusion SQL over
+the same table): MS MARCO data write 92.2 s, index build 94.1 s, peak build
+RSS 6.20 GiB; top-100 query p50 is 19.69 ms for Python scan and 20.30 ms for
+DataFusion SQL (100-query sample), with identical result sets and orders.
+Before the fixes the same scope measured 1,762 / 1,599 ms; the old cost was
+dominated by the 10× candidate over-fetch, exact verification row reads, SQL
+residual predicate/projection issues, and Python scan materialization rather
+than BM25 scoring inside the engine.</li>
+</ul>
+<p>See T8 for the complete tables, sampling, and known limitations.</p></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href="https://github.com/lakesoul-io/LakeSoul/tree/main/website/docs/engine/full-text-search/architecture.md" target="_blank" rel="noopener noreferrer" class="theme-edit-this-page"><svg fill="currentColor" height="20" width="20" viewBox="0 0 40 40" class="iconEdit_Z9Sw" aria-hidden="true"><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"></path></g></svg>Edit this page</a></div><div class="col lastUpdated_JAkA"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/docs/engine/full-text-search/api"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">API reference</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/docs/engine/full-text-search/configuration"><div class="pagination-nav__sublabel">Next</div><div class="pagination-nav__label">Configuration</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#1-layers" class="table-of-contents__link toc-highlight">1. Layers</a></li><li><a href="#2-data-model-and-object-layout" class="table-of-contents__link toc-highlight">2. Data model and object layout</a><ul><li><a href="#21-tables-shards-splits" class="table-of-contents__link toc-highlight">2.1 Tables, shards, splits</a></li><li><a href="#22-catalog-commits" class="table-of-contents__link toc-highlight">2.2 Catalog commits</a></li><li><a href="#23-split-bundle-format" class="table-of-contents__link toc-highlight">2.3 Split bundle format</a></li></ul></li><li><a href="#3-build-flow" class="table-of-contents__link toc-highlight">3. Build flow</a></li><li><a href="#4-search-flow" class="table-of-contents__link toc-highlight">4. Search flow</a><ul><li><a href="#41-entry-points" class="table-of-contents__link toc-highlight">4.1 Entry points</a></li><li><a href="#42-exact-verification" class="table-of-contents__link toc-highlight">4.2 Exact verification</a></li><li><a href="#43-hot-query-path" class="table-of-contents__link toc-highlight">4.3 Hot query path</a></li></ul></li><li><a href="#5-caching" class="table-of-contents__link toc-highlight">5. Caching</a><ul><li><a href="#51-in-process-shard-cache" class="table-of-contents__link toc-highlight">5.1 In-process shard cache</a></li><li><a href="#52-local-split-file-cache-splitcache" class="table-of-contents__link toc-highlight">5.2 Local split-file cache (<code>SplitCache</code>)</a></li><li><a href="#53-cache-leases-and-gc" class="table-of-contents__link toc-highlight">5.3 Cache, leases, and GC</a></li></ul></li><li><a href="#6-upsert-compaction-and-live-statistics" class="table-of-contents__link toc-highlight">6. Upsert, compaction and live statistics</a></li><li><a href="#7-consistency-and-boundaries" class="table-of-contents__link toc-highlight">7. Consistency and boundaries</a></li><li><a href="#8-performance-re-measurement" class="table-of-contents__link toc-highlight">8. Performance re-measurement</a></li></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Docs</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/get-started/quickstart-postgres">Getting Started</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/engine/overview">Docs</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/connectors/spark/cdc-streaming">Tutorials</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Community</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://discord.gg/WJrHKq4BPf" target="_blank" rel="noopener noreferrer" class="footer__link-item">Discord<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://twitter.com/lakesoul" target="_blank" rel="noopener noreferrer" class="footer__link-item">Twitter<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://lists.lfaidata.foundation/g/lakesoul-announce" target="_blank" rel="noopener noreferrer" class="footer__link-item">LakeSoul Announce<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://lists.lfaidata.foundation/g/lakesoul-technical-discuss" target="_blank" rel="noopener noreferrer" class="footer__link-item">LakeSoul Technical-Discuss<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://lists.lfaidata.foundation/g/lakesoul-tsc" target="_blank" rel="noopener noreferrer" class="footer__link-item">LakeSoul TSC<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">More</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/blog">Blog</a></li><li class="footer__item"><a href="https://github.com/lakesoul-io/lakesoul" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://github.com/lakesoul-io/LakeSoul/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer" class="footer__link-item">Roadmap<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div></div><div class="footer__bottom text--center"><div class="footer__copyright"><div class="customCopyright">Copyright ©  2026  LakeSoul The Linux Foundation®. All rights reserved. The Linux Foundation has registered trademarks and uses trademarks. <br> For a list of trademarks of The Linux Foundation, please see our <a href="https://www.linuxfoundation.org/legal/trademark-usage" target="_blank">Trademark Usage</a> page. Linux is a registered trademark of Linus Torvalds. <a href="https://www.linuxfoundation.org/legal/privacy-policy" target="_blank">Privacy Policy</a> and <a href="https://www.linuxfoundation.org/legal/terms" target="_blank">Terms of Use</a></div></div></div></div></footer></div>
+</body>
+</html>
